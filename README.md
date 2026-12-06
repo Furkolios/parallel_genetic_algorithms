@@ -59,10 +59,17 @@ python -m uvicorn pga.worker.app:app --host 127.0.0.1 --port 8001
 .\scripts\start_workers.ps1 -Count 1 -BindHost 0.0.0.0     # or: python -m uvicorn pga.worker.app:app --host 0.0.0.0 --port 8001
 ```
 
-Then on the coordinator:
+Then on the coordinator, replace `<ip1>` ... `<ip4>` with the worker machines' real LAN addresses:
 
 ```powershell
-python -m experiments.run_experiment --config experiments/configs/e1_main.yaml --workers http://192.168.1.10:8001 http://192.168.1.11:8001 http://192.168.1.12:8001 http://192.168.1.13:8001
+python -m experiments.run_experiment --config experiments/configs/e1_main.yaml --workers http://<ip1>:8001 http://<ip2>:8001 http://<ip3>:8001 http://<ip4>:8001
+```
+
+On **one machine** with workers already started by `start_workers.ps1`, point `--workers` at localhost instead
+(or skip the script and use `--spawn-workers 4`):
+
+```powershell
+python -m experiments.run_experiment --config experiments/configs/e1_main.yaml --workers http://127.0.0.1:8001 http://127.0.0.1:8002 http://127.0.0.1:8003 http://127.0.0.1:8004
 ```
 
 `efs_remote` uses the first 2 URLs and `island_remote` the first K (4 in E1).
