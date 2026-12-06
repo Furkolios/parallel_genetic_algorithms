@@ -1,0 +1,96 @@
+# Decisions log
+
+Format: **ID — title**, then status · context · decision · alternatives considered · consequences.
+Add new entries at the end. Never silently change an accepted decision: add a new entry that supersedes it.
+
+---
+
+### D-001: Project choice: Project 2, Parallel Genetic Algorithms (including the bonus)
+Accepted · We chose it for its well-defined scope, deterministic and free experiments, and low risk with about one week left. The island-model bonus is included.
+
+### D-002: Language and stack
+Accepted · Python 3.10+, **FastAPI + uvicorn** (workers), **httpx.AsyncClient + asyncio** (coordinator), **pydantic v2**
+(contract), numpy, scikit-learn (featsel fitness), scipy (statistics), pandas and matplotlib (analysis), PyYAML (configs), pytest.
+This mirrors the course's Week 3 Monte Carlo coordinator/worker code, so the report can point to course concepts directly.
+Alternatives: Ray, Dask, gRPC, multiprocessing only. Rejected because the proposal requires FastAPI.
+
+### D-003: Meaning of "aggregate the results in each sub-generation"
+Accepted · The paper runs each GA for G_in sub-generations, then merges both populations (2N) and keeps the top N.
+**Decision:** the coordinator aggregates (merge and truncate) after each block of G_in sub-generations. G_in is a parameter, and **G_in = 1**
+gives aggregation after every single generation. Experiment E2 sweeps G_in ∈ {1, 5, 10, 25}, so both readings are covered and measured.
+
+### D-004: Unit of distribution: one request = one lane × G_in generations (coarse-grained)
+Accepted · Alternatives: (a) master–slave fitness evaluation, where the coordinator sends batches of individuals each generation (fine-grained,
+heavy traffic); (b) workers that keep state between epochs. **Decision:** stateless `/evolve`, which receives a population and returns it evolved.
+Consequences: idempotent and retry-safe; overhead amortized over G_in; EFS with 2 lanes uses only 2 workers (the island model and the optional EFS-k use more).
+Master–slave `/evaluate` remains a stretch goal.
+
+### D-005: GA operators not specified by the paper
+Accepted · Selection = **tournament, k = 3**. Crossover probability 0.9. **1 elite** (as in the paper). Same engine for all methods.
+
+### D-006: Mutation rate semantics per encoding
+Accepted · μ_slow = 0.1 and μ_fast = 0.9 for all problems (the paper's real-dataset values). μ means:
+featsel: per-gene bit-flip probability (as in the paper); linreg: per-gene probability of a Gaussian perturbation (σ = 0.5);
+TSP: per-child probability of applying one inversion. Note: a per-gene flip rate of 0.9 is close to taking the complement of the bitstring. We keep it to replicate
+the paper, and the optional μ sweep (E5) gives context.
+
+### D-007: Fair comparison = equal evaluation budget
+Accepted · Standard GA population = 2N, the same number of generations G = E·G_in as EFS. Island model total population = 2N (K islands of 2N/K).
+Termination = fixed generation budget (the paper does not specify one). Speed is reported as wall time at an equal budget **and** as time-to-target.
+
+### D-008: Problem instances
+Accepted · TSP = TSPLIB berlin52 (optimum 7542, EUC_2D rounding), downloaded into `data/tsp/` and checked against `berlin52.opt.tour`.
+Fallback if the download fails: a seeded random 52-city instance, with the reference = the best of 20 2-opt local-search restarts (logged in this file).
+linreg = synthetic, d = 10 + bias, n = 1000, σ = 0.5, with the OLS optimum as reference. featsel = the paper's toy dataset with n = 2000 (paper: 10 000)
+and 3-fold CV to keep runtime manageable; α = 0.9 (the value the paper found best).
+
+### D-009: Island model details
+Accepted · Ring topology, migration every epoch (every G_in generations), top-m emigrants replace the worst-m of the next island, homogeneous
+μ_island = μ_slow by default. Migration happens at the coordinator (workers stay stateless), not peer to peer. Peer-to-peer migration is
+noted in the report as an alternative design (it fits the Week 7 decentralization discussion).
+
+### D-010: Executor abstraction and determinism
+Accepted · Algorithms are async and talk only to an `Executor`. `LocalExecutor` and `RemoteExecutor` must give **bit-identical results** for
+the same seed (enforced by a test). Seeds come from `SeedSequence([run_seed, epoch, lane_index])`, so results do not depend on which
+worker runs a task or how many retries happened.
+
+### D-011: Fitness memoization
+Accepted · Within one `/evolve` call, the engine may cache fitness by genotype (mainly for featsel). The cache is per call, so the worker stays stateless across
+requests. It applies to every method equally, and the reported `evaluations` counts cache misses only.
+
+### D-012: Fault handling by error type (from the Week 3 notes)
+Accepted · ConnectError → mark the worker unhealthy and reassign the task to the next healthy worker at once. ReadTimeout or 5xx → retry with backoff
+1, 2, 4 s, then reassign. 4xx → never retry, raise immediately. Safe because tasks are idempotent (D-010).
+
+### D-013: Environment
+Accepted · Development machine: Windows. Provide PowerShell scripts (and a bash equivalent). Workers run locally on ports 8001–8004 by
+default. A multi-machine LAN run is optional and documented in the README.
+
+### D-014: Output language and style
+Accepted · Code, comments, README and report in **English**. Type hints throughout; small modules; no global random state.
+
+---
+
+### D-015: Team and archive name
+Accepted · Team of 5 (the maximum allowed):
+
+| Student number | Name |
+|---|---|
+| 22401994 | Ahmet Cemil Yalçındağ |
+| 22401985 | Ahmet Faruk Yetkin |
+| 22401981 | Furkan Arda Karaman |
+| 23401069 | Onur Kılıçaslan |
+| 23401092 | Onur Deniz Özdemir |
+
+Archive name: `INF443Project_22401994_22401985_22401981_23401069_23401092.zip`. The report cover and the title slide list all five members.
+
+### D-016: Multi-machine run
+Deferred · The two-laptop LAN run is a stretch goal, done only if time permits. The code must support it anyway (`--workers` with remote URLs,
+`--host 0.0.0.0`), so it needs no code changes.
+
+---
+
+## Open questions (resolve before submission)
+- [x] Team members and student numbers → D-015
+- [x] Real multi-machine run → D-016 (only if time permits)
+- [ ] Final parameter sizes (E, R) after measuring how long the smoke run takes.
