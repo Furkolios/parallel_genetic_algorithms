@@ -21,10 +21,10 @@ Deadline: **Sat 12 Dec, 23:59**. Target: an acceptable, complete version (throug
 - **Check:** `pytest tests/` green; a plain GA on TSP improves visibly within 100 generations.
 
 ## Phase 2: Algorithms with LocalExecutor
-- [ ] `executors/base.py` (EvolveTask, EvolveResult, Executor protocol), `executors/local.py`
-- [ ] `seeding.py` (SeedSequence derivation)
-- [ ] `algorithms/standard.py`, `algorithms/efs.py` (merge + top-N), `algorithms/island.py` (ring migration)
-- [ ] `RunResult` with history, evaluations, timings
+- [x] `executors/base.py` (EvolveTask, EvolveResult, Executor protocol), `executors/local.py`
+- [x] `seeding.py` (SeedSequence derivation)
+- [x] `algorithms/standard.py`, `algorithms/efs.py` (merge + top-N), `algorithms/island.py` (ring migration)
+- [x] `RunResult` with history, evaluations, timings
 - **Check:** all three algorithms run on all three problems locally with small settings; EFS history is non-decreasing (merge keeps the best).
 
 ## Phase 3: FastAPI worker and RemoteExecutor
