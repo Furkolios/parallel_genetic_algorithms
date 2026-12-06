@@ -28,11 +28,11 @@ Deadline: **Sat 12 Dec, 23:59**. Target: an acceptable, complete version (throug
 - **Check:** all three algorithms run on all three problems locally with small settings; EFS history is non-decreasing (merge keeps the best).
 
 ## Phase 3: FastAPI worker and RemoteExecutor
-- [ ] `schemas.py` (pydantic contract, design.md §4.5), `worker/app.py` (`/health`, `/info`, `/evolve` as plain `def`)
-- [ ] `executors/remote.py`: AsyncClient, health check, round-robin assignment, `asyncio.gather`, response validation, rtt timing,
+- [x] `schemas.py` (pydantic contract, design.md §4.5), `worker/app.py` (`/health`, `/info`, `/evolve` as plain `def`)
+- [x] `executors/remote.py`: AsyncClient, health check, round-robin assignment, `asyncio.gather`, response validation, rtt timing,
       error-type-aware retry and reassignment (D-012)
-- [ ] `scripts/start_workers.ps1`, `stop_workers.ps1`, `start_workers.sh`; `--spawn-workers N` support in the runner
-- [ ] Tests: worker endpoints via FastAPI TestClient (including a 422 on a bad request); **EFS local == EFS remote** (identical best fitness and
+- [~] `scripts/start_workers.ps1`, `stop_workers.ps1`, `start_workers.sh`; `--spawn-workers N` support in the runner (spawner in `pga/worker/spawn.py`; runner flag in Phase 4)
+- [x] Tests: worker endpoints via FastAPI TestClient (including a 422 on a bad request); **EFS local == EFS remote** (identical best fitness and
       population for the same seed); kill one worker mid-run, then the run completes with an identical result
 - **Check:** 4 workers on 127.0.0.1:8001–8004; an EFS remote run on TSP completes; `/docs` shows the schema.
 

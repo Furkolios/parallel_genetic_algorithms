@@ -88,6 +88,21 @@ Archive name: `INF443Project_22401994_22401985_22401981_23401069_23401092.zip`. 
 Deferred · The two-laptop LAN run is a stretch goal, done only if time permits. The code must support it anyway (`--workers` with remote URLs,
 `--host 0.0.0.0`), so it needs no code changes.
 
+### D-017: `memoize` flag in `GAParams`, and a shared `run_evolve` handler module
+Accepted (implementation) · Context: D-011 allows per-call memoization but design.md §4.5 does not say how a worker learns to turn it on.
+**Decision:** `GAParams` gets an extra field `memoize: bool = False` (set to true for featsel in the configs). The pure function behind
+`POST /evolve` lives in `pga/worker/handler.py` (`run_evolve`), so `LocalExecutor` and the FastAPI endpoint call literally the same code
+(D-010). Consequences: one extra optional field in the contract; old requests without it stay valid.
+
+### D-018: Classification of transport errors that design.md §3.5 does not list
+Accepted (implementation) · Context: the D-012 table names ConnectError, ReadTimeout, 5xx and 4xx only. Killing a worker in the middle of a
+request (E4) actually produces `httpx.ReadError` / `RemoteProtocolError` (connection reset), and on Windows connecting to a closed localhost
+port often ends in `ConnectTimeout` (about 2 s of SYN retries) rather than `ConnectError`.
+**Decision:** `ConnectTimeout` is handled like `ConnectError` (mark unhealthy, reassign at once). A dropped connection (any other
+`httpx.NetworkError`, `RemoteProtocolError`) is handled like a timeout: retry with backoff. After the last retry the worker is marked
+unhealthy and the task is reassigned, so later epochs skip it. Consequence: a crash mid-request costs one backoff step (1 s) before the
+reconnect fails and the task moves (seen in the E4 log).
+
 ---
 
 ## Open questions (resolve before submission)
