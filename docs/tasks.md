@@ -49,15 +49,17 @@ Deadline: **Sat 12 Dec, 23:59**. Target: an acceptable, complete version (throug
 - **Check:** running it on the smoke results produces every figure and table without errors.
 
 ## Phase 6: Full runs
-- [ ] Time the smoke run and estimate the full runtime. Adjust E and R so that E1 takes ≤ about 60 min; log the change in decisions.md
-- [ ] Run E1 (main), E2 (G_in sweep), E3 (scaling), E4 (fault demo: save the log excerpt to `results/e4_fault_demo.log`)
-- [ ] Run `analyze.py` on all results
+- [x] Time the smoke run and estimate the full runtime. Adjust E and R so that E1 takes ≤ about 60 min; log the change in decisions.md
+- [x] Run E1 (main), E2 (G_in sweep), E3 (scaling), E4 (fault demo: save the log excerpt to `results/e4_fault_demo.log`)
+- [x] Run `analyze.py` on all results
 - **Check:** `results/summary.md` contains the accuracy and speed tables for 3 problems × all methods, plus the island bonus.
+- Notes (measured, 6 Dec): E1 270 runs, 23.1 min of run time in the final sitting (featsel rerun after unstable timings, D-023); E2 40 runs, 2.6 min;
+  E3 20 runs, 2.2 min; E4 identical result after killing a worker mid-epoch. Sizes: D-021.
 
 ## Phase 7: Documentation of the code
-- [ ] README: install, start workers (one machine and LAN), reproduce every experiment with one command each, layout
-- [ ] Docstrings on public functions; `ruff`/`black` pass if available (optional)
-- [ ] Update this file and decisions.md
+- [x] README: install, start workers (one machine and LAN), reproduce every experiment with one command each, layout
+- [x] Docstrings on public functions; `ruff`/`black` pass if available (optional)
+- [x] Update this file and decisions.md
 - **Check:** a fresh clone, following the README, reproduces the smoke run.
 
 ## Phase 8: Report and presentation (with Claude in chat)

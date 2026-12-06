@@ -131,7 +131,11 @@ linreg ≈ 16 s and featsel ≈ 176 s per seed for the six methods; featsel domi
 **Decision:** keep every design.md §6 parameter (N, G_in, E, μ, K, m) and **raise R from 10 to 15 seeds** for E1. The estimate is
 15 × 3.59 ≈ 54 min, which is within the "about 60 minutes" budget and gives more statistical power for the Mann–Whitney tests.
 E2: 5 seeds per G_in (TSP 500 generations, featsel 50). E3: 5 seeds per K. Both are outside the E1 budget (≈ 8 and 6 min estimated).
-The measured wall time of each campaign is recorded in the Phase 6 notes of tasks.md.
+**Addendum (measured):** the estimate came from a period when the laptop ran featsel about 3× slower (D-023). In the final sitting,
+E1's summed run time was **23.1 min** (TSP 5.5, linreg 3.9, featsel 13.6), E2 2.6 min and E3 2.2 min (plus a few seconds per experiment
+to spawn and warm up workers). E1 was therefore well under the 60-minute budget. We did not resize and rerun it: R = 15 is already above
+the design's 10, and the Mann–Whitney results that separate the methods are already clear (p < 0.001), so more seeds would not change
+the conclusions. A rerun with more seeds is a one-line change to `seeds:` in e1_main.yaml (see the open issues).
 
 ### D-022: Evaluation-budget differences and how they are reported (from the pre-campaign review)
 Accepted · Context: D-007 asks for an equal evaluation budget, but with 1 elite per population the counts differ slightly. A standard GA
@@ -143,6 +147,18 @@ EFS. Report evaluations next to every time: E1's speed table has an evaluations 
 **work-normalized speedup** (time per evaluation), with the Amdahl fit on the work-normalized one. Two more measurement caveats are
 documented in the summary: (a) time-to-target has epoch resolution (D-020), so in E2 its resolution changes with G_in;
 (b) a worker's rtt covers only the successful attempt, so retry backoff time appears in wall time but not in `overhead_s` (it only matters for E4).
+
+### D-023: Unstable laptop timings, and the rerun of E1 featsel
+Accepted · Context: in the first E1 attempt, the featsel wall times drifted between seeds. GA μ=slow took about 38 s for seeds 0–1, 25 s for seed 2,
+about 10 s for seeds 3–4 and 20 s for seed 5. One EFS-local run took 2022 s, which means the machine slept during that run. The campaign was also cut off at
+seed 6 when the session ended. TSP and linreg times were stable for all 15 seeds (TSP: mean wall time per run 3.63–3.75 s, seed by seed). A
+benchmark afterwards gave about 5.8 ms per featsel evaluation, against about 19 ms earlier in the day, with or without Windows power throttling.
+So the drift came from the machine's power state (sleep, idle or battery clocks), not from the code.
+**Decision:** (a) The workers and the runner opt out of Windows "EcoQoS" background throttling (`pga/perf.py`), and the session keeps the
+machine awake during campaigns. (b) All E1 featsel rows were discarded, and the old CSV and histories were kept outside the repository as a backup. All
+15 featsel seeds were rerun in one sitting, followed by E2, E3 and E4. TSP and linreg E1 rows were kept. (c) Accuracy is unaffected
+in every case, because runs are deterministic (D-010): the rerun featsel seeds reproduce the discarded rows exactly (checked: all 42 overlapping rows, seeds 0–6 × 6 methods, have identical best fitness and evaluation counts).
+Consequence: absolute times differ between sessions, so compare methods within one table (the same sitting), not across experiments.
 
 ---
 

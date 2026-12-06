@@ -27,7 +27,7 @@ Python 3.10+ (developed with 3.12 on Windows 11).
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-pytest -q                      # 52 tests, ~40 s (some start real worker processes on ports 8711-8722)
+pytest -q                      # 53 tests, ~40 s (some start real worker processes on ports 8711-8722)
 ```
 
 On Linux or macOS, activate with `source .venv/bin/activate`; everything else is the same.
@@ -79,13 +79,13 @@ python -m experiments.run_experiment --config experiments/configs/e1_main.yaml -
 Each command writes `results/<experiment>/runs.csv`, `histories/*.json` and `config.yaml`. The runner is resumable: it skips runs that
 are already in `runs.csv`. Add `--fresh` to start over.
 
-| Experiment | Command | Time on the dev laptop |
+| Experiment | Command | Run time measured on the dev laptop |
 |---|---|---|
 | Smoke test (all methods × 3 problems × 2 seeds) | `python -m experiments.run_experiment --config experiments/configs/smoke.yaml --spawn-workers 4` | < 1 min |
-| **E1** main comparison (6 methods × 3 problems × 15 seeds) | `python -m experiments.run_experiment --config experiments/configs/e1_main.yaml --spawn-workers 4` | ~55 min |
-| **E2** G_in sweep (EFS remote, TSP + featsel, G_in ∈ {1, 5, 10, 25}) | `python -m experiments.run_experiment --config experiments/configs/e2_gin_sweep.yaml --spawn-workers 2` | ~8 min |
-| **E3** worker scaling (island model on featsel, K = W ∈ {1, 2, 4, 8}) | `python -m experiments.run_experiment --config experiments/configs/e3_scaling.yaml --spawn-workers 8` | ~6 min |
-| **E4** fault-tolerance demo (kill a worker mid-run) | `python -m experiments.fault_demo` | < 1 min |
+| **E1** main comparison (6 methods × 3 problems × 15 seeds) | `python -m experiments.run_experiment --config experiments/configs/e1_main.yaml --spawn-workers 4` | 23 min |
+| **E2** G_in sweep (EFS remote, TSP + featsel, G_in ∈ {1, 5, 10, 25}) | `python -m experiments.run_experiment --config experiments/configs/e2_gin_sweep.yaml --spawn-workers 2` | 3 min |
+| **E3** worker scaling (island model on featsel, K = W ∈ {1, 2, 4, 8}) | `python -m experiments.run_experiment --config experiments/configs/e3_scaling.yaml --spawn-workers 8` | 2 min |
+| **E4** fault-tolerance demo (kill a worker mid-run) | `python -m experiments.fault_demo` | 35 s |
 | Analysis (tables, figures, `results/summary.md`) | `python -m experiments.analyze --results results/e1_main results/e2_gin_sweep results/e3_scaling --out results` | < 1 min |
 
 To analyze only the smoke run: `python -m experiments.analyze --results results/smoke --out results/smoke/analysis`.

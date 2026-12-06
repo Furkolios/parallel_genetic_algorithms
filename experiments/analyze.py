@@ -274,7 +274,7 @@ def plot_convergence_time(df: pd.DataFrame, hists: dict, problem: str, out: Path
     t_max = float(sub["wall_s"].max())
     grid = np.linspace(0, t_max, 300)
     for m in methods_in(sub):
-        runs = []
+        runs, starts = [], []
         for _, r in sub[sub["method"] == m].iterrows():
             h = hist_of(r, hists)
             if not h:
@@ -284,11 +284,13 @@ def plot_convergence_time(df: pd.DataFrame, hists: dict, problem: str, out: Path
             idx = np.searchsorted(t, grid, side="right") - 1
             vals = np.where(idx >= 0, f[np.clip(idx, 0, None)], np.nan)  # step function, carried after the run ends
             runs.append(vals)
+            starts.append(t[0])
         if not runs:
             continue
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", category=RuntimeWarning)
             y = to_display(problem, np.nanmedian(np.vstack(runs), axis=0))
+        y[grid < max(starts)] = np.nan  # start once every run has its first point, so the median is over all runs
         ax.plot(grid, y, color=COLORS.get(m), label=LABELS.get(m, m), marker=MARKERS.get(m), markevery=30, markersize=5)
     style_axis(ax, problem)
     ax.set_xlabel("wall-clock time (s)")
@@ -461,6 +463,8 @@ def analyze_scaling(df: pd.DataFrame, figs: Path, tables: Path) -> tuple[str, li
         ks = sorted(sub["n_workers"].unique())
         walls = np.array([sub[sub["n_workers"] == k]["wall_s"].mean() for k in ks])
         evals = np.array([sub[sub["n_workers"] == k]["evaluations"].mean() for k in ks])
+        computes = np.array([sub[sub["n_workers"] == k]["compute_s"].mean() for k in ks])
+        overs = np.array([sub[sub["n_workers"] == k]["overhead_s"].mean() for k in ks])
         per_eval = walls / evals
         speed_raw = walls[0] / walls
         speed = per_eval[0] / per_eval  # work-normalized
@@ -484,7 +488,12 @@ def analyze_scaling(df: pd.DataFrame, figs: Path, tables: Path) -> tuple[str, li
             "Raw speedup = T(K=1) / T(K). Because each island keeps its own elite, K islands evaluate fewer children per "
             "generation (2N − K instead of 2N − 1, plus memoization differences), so the work-normalized speedup "
             "(T/evaluations at K=1) / (T/evaluations at K) is the fair one (D-022). Least-squares Amdahl fit on it, "
-            f"S(n) = 1 / (f + (1 − f)/n): serial fraction f = {f_serial:.3f}.\n"
+            f"S(n) = 1 / (f + (1 − f)/n): serial fraction f = {f_serial:.3f}.\n\n"
+            f"Where the loss comes from: summed worker compute grows from {computes[0]:.1f} s (K = {ks[0]}) to "
+            f"{computes[-1]:.1f} s (K = {ks[-1]}), i.e. {computes[-1] / evals[-1] * 1000:.1f} vs "
+            f"{computes[0] / evals[0] * 1000:.1f} ms of worker CPU per evaluation, while the communication overhead stays at "
+            f"most {max(overs):.3f} s per run. So the fitted f is mostly per-core slowdown when more cores are busy on one "
+            "machine (shared turbo budget, hybrid performance/efficiency cores), not a serial part of the algorithm.\n"
         )
         fig, axes = plt.subplots(1, 2, figsize=(9.0, 3.4))
         ax = axes[0]
