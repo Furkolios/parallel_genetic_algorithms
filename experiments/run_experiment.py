@@ -37,6 +37,7 @@ from pga.algorithms.common import RunResult  # noqa: E402
 from pga.config import ExperimentConfig, RunSpec, load_config  # noqa: E402
 from pga.executors.local import LocalExecutor  # noqa: E402
 from pga.executors.remote import RemoteExecutor  # noqa: E402
+from pga.perf import disable_power_throttling  # noqa: E402
 from pga.problems.registry import build_problem  # noqa: E402
 from pga.worker.spawn import WorkerProcess, spawn_workers, stop_workers  # noqa: E402
 
@@ -222,6 +223,7 @@ def main(argv: list[str] | None = None) -> None:
     """Entry point: load the config, optionally spawn workers, run, and always stop spawned workers."""
     logging.basicConfig(level=logging.WARNING, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     args = parse_args(argv)
+    disable_power_throttling()
     exp = load_config(args.config, args.output)
     if args.fresh and exp.output_dir.exists():
         shutil.rmtree(exp.output_dir)

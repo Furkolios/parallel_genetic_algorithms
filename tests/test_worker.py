@@ -62,3 +62,11 @@ def test_openapi_schema_exposes_the_contract() -> None:
     schema = client.get("/openapi.json").json()
     assert "/evolve" in schema["paths"]
     assert "EvolveRequest" in schema["components"]["schemas"]
+
+
+def test_power_throttling_opt_out_does_not_fail() -> None:
+    import sys
+
+    from pga.perf import disable_power_throttling
+
+    assert disable_power_throttling() is (sys.platform == "win32")

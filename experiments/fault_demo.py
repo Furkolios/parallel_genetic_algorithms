@@ -25,6 +25,7 @@ from pga.algorithms import ALGORITHMS  # noqa: E402
 from pga.config import load_config  # noqa: E402
 from pga.executors.local import LocalExecutor  # noqa: E402
 from pga.executors.remote import RemoteExecutor  # noqa: E402
+from pga.perf import disable_power_throttling  # noqa: E402
 from pga.worker.spawn import WorkerProcess, spawn_workers, stop_workers  # noqa: E402
 
 LOG = logging.getLogger("pga.fault_demo")
@@ -90,6 +91,7 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--base-port", type=int, default=8201)
     ap.add_argument("--log", default="results/e4_fault_demo.log")
     args = ap.parse_args(argv)
+    disable_power_throttling()
     Path(args.log).parent.mkdir(parents=True, exist_ok=True)
     fmt = logging.Formatter("%(asctime)s.%(msecs)03d %(levelname)-7s %(name)s: %(message)s", "%H:%M:%S")
     handlers = [logging.FileHandler(args.log, mode="w", encoding="utf-8"), logging.StreamHandler()]

@@ -13,9 +13,12 @@ import socket
 from fastapi import FastAPI, HTTPException
 
 from pga import __version__
+from pga.perf import disable_power_throttling
 from pga.problems.registry import PROBLEMS
 from pga.schemas import EvolveRequest, EvolveResponse, HealthResponse
 from pga.worker.handler import InvalidTaskError, run_evolve
+
+disable_power_throttling()  # keep worker timings comparable on a laptop (D-023)
 
 WORKER_ID = os.environ.get("PGA_WORKER_ID") or f"{socket.gethostname()}:pid{os.getpid()}"
 
