@@ -11,12 +11,12 @@ Deadline: **Sat 12 Dec, 23:59**. Target: an acceptable, complete version (throug
 - **Check:** `python -m venv .venv` + `pip install -r requirements.txt` works; `pytest` runs (0 tests is fine).
 
 ## Phase 1: Problems and GA engine
-- [ ] `problems/base.py` (protocol), `registry.py` (`build_problem` with lru_cache)
-- [ ] `tsp.py`: loader, EUC_2D distances, OX1, inversion mutation, objective, reference 7542
-- [ ] `linreg.py`: synthetic data, BLX-α, Gaussian mutation, OLS reference
-- [ ] `featsel.py`: toy dataset, LogisticRegression 3-fold CV fitness, single-point crossover, bit-flip, relevant-feature recall and precision
-- [ ] `ga/engine.py`: `ga_step`, `evolve` (tournament k = 3, elitism 1, crossover rate, memoization flag, evaluation counting)
-- [ ] Tests: optimal tour length = 7542; OX1 and inversion always return valid permutations; linreg OLS has near-zero gap on the true model;
+- [x] `problems/base.py` (protocol), `registry.py` (`build_problem` with lru_cache)
+- [x] `tsp.py`: loader, EUC_2D distances, OX1, inversion mutation, objective, reference 7542
+- [x] `linreg.py`: synthetic data, BLX-α, Gaussian mutation, OLS reference
+- [x] `featsel.py`: toy dataset, LogisticRegression 3-fold CV fitness, single-point crossover, bit-flip, relevant-feature recall and precision
+- [x] `ga/engine.py`: `ga_step`, `evolve` (tournament k = 3, elitism 1, crossover rate, memoization flag, evaluation counting)
+- [x] Tests: optimal tour length = 7542; OX1 and inversion always return valid permutations; linreg OLS has near-zero gap on the true model;
       featsel with only the first 10 features beats random subsets; `evolve` is deterministic for a given seed; elite fitness never decreases
 - **Check:** `pytest tests/` green; a plain GA on TSP improves visibly within 100 generations.
 
