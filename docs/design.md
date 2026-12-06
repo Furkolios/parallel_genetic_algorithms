@@ -278,7 +278,7 @@ parallel_genetic_algorithms/
 ├── CLAUDE.md                 # instructions for Claude Code
 ├── README.md                 # how to install, run workers, run experiments
 ├── requirements.txt
-├── docs/  design.md  tasks.md  decisions.md  claude_code_prompt.md
+├── docs/  design.md  tasks.md  decisions.md
 ├── data/tsp/  berlin52.tsp  berlin52.opt.tour
 ├── pga/
 │   ├── schemas.py  config.py  seeding.py

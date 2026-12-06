@@ -18,6 +18,7 @@ and, as the bonus, with the **island model**.
 
 - Specification: [`docs/design.md`](docs/design.md) · decisions: [`docs/decisions.md`](docs/decisions.md) · checklist: [`docs/tasks.md`](docs/tasks.md)
 - Results: `results/summary.md` (generated; see "Reproducing the experiments")
+- Authorship: implementation assisted by Claude Code; design, experiments and analysis by the team.
 
 ## Install
 
