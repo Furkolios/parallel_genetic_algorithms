@@ -61,6 +61,8 @@ Deadline: **Sat 12 Dec, 23:59**. Target: an acceptable, complete version (throug
 - [x] Docstrings on public functions; `ruff`/`black` pass if available (optional)
 - [x] Update this file and decisions.md
 - **Check:** a fresh clone, following the README, reproduces the smoke run.
+- Notes (6 Dec): fresh `git clone` + venv + `pip install -r requirements.txt` → 53/53 tests pass; the smoke run gives bit-identical
+  best fitness for all 36 runs compared with the original checkout. `ruff`/`black` are not installed (optional item, skipped).
 
 ## Phase 8: Report and presentation (with Claude in chat)
 - [ ] Report (~8–12 pages): 1 Introduction · 2 Background (GA, EFS, island model) · 3 System design (architecture, API contract, statelessness and
