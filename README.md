@@ -1,0 +1,122 @@
+# Distributed "Evolving Fast and Slow" Genetic Algorithm
+
+INF443 Distributed Systems and Applications, 2026–2027, Project 2: Parallel Genetic Algorithms.
+
+| Student number | Name |
+|---|---|
+| 22401994 | Ahmet Cemil Yalçındağ |
+| 22401985 | Ahmet Faruk Yetkin |
+| 22401981 | Furkan Arda Karaman |
+| 23401069 | Onur Kılıçaslan |
+| 23401092 | Onur Deniz Özdemir |
+
+This project is a distributed implementation of **Evolving Fast and Slow (EFS)** ([arXiv 2005.05268](https://arxiv.org/abs/2005.05268)).
+EFS runs two GAs from the same population, one with a high mutation rate and one with a low one, and merges them after every block of
+G_in sub-generations. The two lanes run on **FastAPI workers**, and an **asyncio/httpx coordinator** sends the work and aggregates it.
+It is applied to TSP (berlin52), linear-regression weights and feature selection. EFS is compared with standard GAs (speed and accuracy)
+and, as the bonus, with the **island model**.
+
+- Specification: [`docs/design.md`](docs/design.md) · decisions: [`docs/decisions.md`](docs/decisions.md) · checklist: [`docs/tasks.md`](docs/tasks.md)
+- Results: `results/summary.md` (generated; see "Reproducing the experiments")
+
+## Install
+
+Python 3.10+ (developed with 3.12 on Windows 11).
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+pytest -q                      # 52 tests, ~40 s (some start real worker processes on ports 8711-8722)
+```
+
+On Linux or macOS, activate with `source .venv/bin/activate`; everything else is the same.
+
+## Running workers
+
+Workers are stateless FastAPI services. `POST /evolve` takes a population, the GA parameters, a mutation rate, a generation count and
+a seed, and returns the evolved population. `GET /health` and `GET /info` describe the worker. `/docs` shows the OpenAPI schema.
+
+**One machine.** Start four workers on 127.0.0.1:8001–8004:
+
+```powershell
+.\scripts\start_workers.ps1 -Count 4
+.\scripts\stop_workers.ps1
+```
+
+(bash: `scripts/start_workers.sh 4`.) You can also skip the scripts and let the runner manage the workers with
+`--spawn-workers N`: it starts them as subprocesses, waits for `/health`, and stops them at the end, even after an error.
+
+A single worker by hand:
+
+```powershell
+python -m uvicorn pga.worker.app:app --host 127.0.0.1 --port 8001
+```
+
+**Several machines (LAN).** On each worker machine (same repository and venv), allow the port through the firewall and run:
+
+```powershell
+.\scripts\start_workers.ps1 -Count 1 -BindHost 0.0.0.0     # or: python -m uvicorn pga.worker.app:app --host 0.0.0.0 --port 8001
+```
+
+Then on the coordinator:
+
+```powershell
+python -m experiments.run_experiment --config experiments/configs/e1_main.yaml --workers http://192.168.1.10:8001 http://192.168.1.11:8001 http://192.168.1.12:8001 http://192.168.1.13:8001
+```
+
+`efs_remote` uses the first 2 URLs and `island_remote` the first K (4 in E1).
+
+## Reproducing the experiments
+
+Each command writes `results/<experiment>/runs.csv`, `histories/*.json` and `config.yaml`. The runner is resumable: it skips runs that
+are already in `runs.csv`. Add `--fresh` to start over.
+
+| Experiment | Command | Time on the dev laptop |
+|---|---|---|
+| Smoke test (all methods × 3 problems × 2 seeds) | `python -m experiments.run_experiment --config experiments/configs/smoke.yaml --spawn-workers 4` | < 1 min |
+| **E1** main comparison (6 methods × 3 problems × 15 seeds) | `python -m experiments.run_experiment --config experiments/configs/e1_main.yaml --spawn-workers 4` | ~55 min |
+| **E2** G_in sweep (EFS remote, TSP + featsel, G_in ∈ {1, 5, 10, 25}) | `python -m experiments.run_experiment --config experiments/configs/e2_gin_sweep.yaml --spawn-workers 2` | ~8 min |
+| **E3** worker scaling (island model on featsel, K = W ∈ {1, 2, 4, 8}) | `python -m experiments.run_experiment --config experiments/configs/e3_scaling.yaml --spawn-workers 8` | ~6 min |
+| **E4** fault-tolerance demo (kill a worker mid-run) | `python -m experiments.fault_demo` | < 1 min |
+| Analysis (tables, figures, `results/summary.md`) | `python -m experiments.analyze --results results/e1_main results/e2_gin_sweep results/e3_scaling --out results` | < 1 min |
+
+To analyze only the smoke run: `python -m experiments.analyze --results results/smoke --out results/smoke/analysis`.
+
+Methods: `ga_slow` / `ga_fast` (standard GA, population 2N, μ = 0.1 / 0.9, in-process), `efs_local` (EFS, both lanes in-process,
+one after the other), `efs_remote` (EFS, one lane per worker, 2 workers), `island_local` / `island_remote` (K islands of 2N/K with ring
+migration; remote = one island per worker). All methods use the same GA engine and the same evaluation budget. For the same seed, local
+and remote runs give **bit-identical** results (D-010), so any time difference comes from distribution alone.
+
+## Repository layout
+
+```
+pga/
+  schemas.py              pydantic contract of POST /evolve (shared by worker and coordinator)
+  config.py               YAML experiment config -> runs
+  seeding.py              SeedSequence([run_seed, epoch, lane]) seed derivation
+  problems/               base.py (protocol), registry.py (cached build_problem), tsp.py, linreg.py, featsel.py
+  ga/                     engine.py (ga_step, evolve, memoization), operators.py (tournament, elitism, top-N)
+  algorithms/             standard.py, efs.py (merge + top-N), island.py (ring migration), common.py (RunResult, bookkeeping)
+  executors/              base.py (EvolveTask/EvolveResult/Executor), local.py, remote.py (httpx + asyncio.gather + fault handling)
+  worker/                 app.py (FastAPI), handler.py (the pure /evolve function), spawn.py (start/stop local workers)
+experiments/
+  run_experiment.py       CLI runner (--spawn-workers, --workers, resumable)
+  analyze.py              runs.csv -> results/tables/*.md, results/figures/*.png, results/summary.md
+  fault_demo.py           E4
+  configs/                smoke.yaml, e1_main.yaml, e2_gin_sweep.yaml, e3_scaling.yaml (+ tiny smoke_gin / smoke_scaling)
+scripts/                  start_workers.ps1, stop_workers.ps1, start_workers.sh
+data/tsp/                 berlin52.tsp, berlin52.opt.tour (TSPLIB; optimal tour length 7542)
+tests/                    problems, engine, algorithms, worker endpoints, fault handling, local == remote, runner
+```
+
+## Design highlights
+
+- **Stateless, idempotent workers.** Each request carries the population, parameters and seed, so a request can be retried or
+  reassigned without changing the result.
+- **Send the computation, not the data.** Workers rebuild problem instances from a small spec (cached per process). Only populations
+  travel over the network.
+- **Coarse-grained requests.** One request covers G_in generations. E2 measures the communication/computation trade-off.
+- **Error-type-aware fault handling** (D-012, D-018). On ConnectError the task is reassigned at once. A timeout, a dropped connection
+  or a 5xx response is retried with backoff (1, 2, 4 s) and then reassigned. A 4xx response is never retried.
+- **Executor abstraction.** The same algorithm code runs on `LocalExecutor` or `RemoteExecutor`.

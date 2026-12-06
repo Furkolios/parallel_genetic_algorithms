@@ -60,6 +60,7 @@ def time_to_target(spec: RunSpec, result: RunResult) -> float | None:
 
 
 def completed_keys(csv_path: Path) -> set[tuple]:
+    """Keys of the runs already written to runs.csv (for resuming)."""
     if not csv_path.exists():
         return set()
     keys = set()
@@ -70,6 +71,7 @@ def completed_keys(csv_path: Path) -> set[tuple]:
 
 
 def append_row(csv_path: Path, row: dict[str, Any]) -> None:
+    """Append one run to runs.csv (header written on first use)."""
     new = not csv_path.exists()
     with csv_path.open("a", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=COLUMNS)
@@ -79,6 +81,7 @@ def append_row(csv_path: Path, row: dict[str, Any]) -> None:
 
 
 def make_row(exp: ExperimentConfig, spec: RunSpec, result: RunResult, ttt: float | None) -> dict[str, Any]:
+    """The runs.csv row of one finished run (columns of design.md §8)."""
     p = spec.problem
     problem = build_problem(p.spec)
     return {
@@ -124,6 +127,7 @@ async def warm_up(exp: ExperimentConfig, worker_urls: list[str]) -> None:
 
 
 async def execute(spec: RunSpec, exp: ExperimentConfig, worker_urls: list[str]) -> tuple[RunResult, list[dict]]:
+    """Run one spec on a fresh executor; returns the result and the remote fault events."""
     algo = ALGORITHMS[spec.algorithm]
     cfg = spec.problem.algo_config(spec.method)
     if spec.executor == "local":
@@ -138,6 +142,7 @@ async def execute(spec: RunSpec, exp: ExperimentConfig, worker_urls: list[str]) 
 
 
 async def run_all(exp: ExperimentConfig, worker_urls: list[str], limit: int | None) -> int:
+    """Run every pending run of the experiment, writing results as they finish. Returns the number of runs done."""
     out = exp.output_dir
     (out / "histories").mkdir(parents=True, exist_ok=True)
     csv_path = out / "runs.csv"
@@ -184,6 +189,7 @@ async def run_all(exp: ExperimentConfig, worker_urls: list[str], limit: int | No
 
 
 def write_config_copy(exp: ExperimentConfig, args: argparse.Namespace) -> None:
+    """Save the raw and resolved configuration next to the results."""
     exp.output_dir.mkdir(parents=True, exist_ok=True)
     resolved = {
         **exp.raw,
@@ -200,6 +206,7 @@ def write_config_copy(exp: ExperimentConfig, args: argparse.Namespace) -> None:
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    """Command-line options."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--config", required=True, help="experiment YAML file")
     ap.add_argument("--spawn-workers", type=int, default=0, metavar="N", help="start N local workers for this run")
@@ -212,6 +219,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 
 def main(argv: list[str] | None = None) -> None:
+    """Entry point: load the config, optionally spawn workers, run, and always stop spawned workers."""
     logging.basicConfig(level=logging.WARNING, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     args = parse_args(argv)
     exp = load_config(args.config, args.output)

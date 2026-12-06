@@ -2,7 +2,7 @@
 # Needs 8 workers: --spawn-workers 8
 experiment: e3_scaling
 kind: scaling
-seeds: 3
+seeds: 5
 request_timeout_s: 120
 methods: [island_remote]
 ga: {tournament_k: 3, crossover_rate: 0.9, elitism: 1}

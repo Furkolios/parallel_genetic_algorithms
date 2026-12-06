@@ -2,7 +2,7 @@
 # Sizes follow design.md §6; see decisions.md for any change made to fit the time budget.
 experiment: e1_main
 kind: main
-seeds: 10
+seeds: 15             # R: sized from the timed smoke/1-seed run so E1 takes about 60 min (D-021)
 request_timeout_s: 120
 methods: [ga_slow, ga_fast, efs_local, efs_remote, island_local, island_remote]
 ga: {tournament_k: 3, crossover_rate: 0.9, elitism: 1}

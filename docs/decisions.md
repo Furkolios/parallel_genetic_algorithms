@@ -124,9 +124,29 @@ accuracy is recovered exactly from the fitness and the number of selected featur
 (e) History file names are `<problem>_<method>[_<variant>]_<seed>.json`. The variant label (for example `gin5`, `k4`) is added only for
 sweep experiments, so that names stay unique.
 
+### D-021: Final experiment sizes (resolves the open question on E and R)
+Accepted · Measured on the dev laptop (i9-14900HX, 24 cores, Windows 11, Python 3.12, one BLAS thread per process):
+the smoke run (36 runs) takes 0.46 min, and **one seed of E1 at the design.md §6 sizes (18 runs) takes 3.59 min**. TSP ≈ 22 s,
+linreg ≈ 16 s and featsel ≈ 176 s per seed for the six methods; featsel dominates (~19 ms per CV fitness evaluation).
+**Decision:** keep every design.md §6 parameter (N, G_in, E, μ, K, m) and **raise R from 10 to 15 seeds** for E1. The estimate is
+15 × 3.59 ≈ 54 min, which is within the "about 60 minutes" budget and gives more statistical power for the Mann–Whitney tests.
+E2: 5 seeds per G_in (TSP 500 generations, featsel 50). E3: 5 seeds per K. Both are outside the E1 budget (≈ 8 and 6 min estimated).
+The measured wall time of each campaign is recorded in the Phase 6 notes of tasks.md.
+
+### D-022: Evaluation-budget differences and how they are reported (from the pre-campaign review)
+Accepted · Context: D-007 asks for an equal evaluation budget, but with 1 elite per population the counts differ slightly. A standard GA
+makes 2N − 1 children per generation. EFS makes 2(N − 1) children, and both lanes evaluate the same initial P in epoch 1. K islands
+make 2N − K children because every island keeps its own elite. Memoization (D-011) also skips more re-evaluations in small populations.
+Measured on featsel (N = 20, G_in = 5, E = 10): GA 1987, EFS 1939, islands K=4 1838, K=8 1634 evaluations.
+**Decision:** keep the algorithms as specified, since one elite per population is the standard island model and matches the paper's
+EFS. Report evaluations next to every time: E1's speed table has an evaluations column, and E3 reports both the raw speedup T(1)/T(K) and the
+**work-normalized speedup** (time per evaluation), with the Amdahl fit on the work-normalized one. Two more measurement caveats are
+documented in the summary: (a) time-to-target has epoch resolution (D-020), so in E2 its resolution changes with G_in;
+(b) a worker's rtt covers only the successful attempt, so retry backoff time appears in wall time but not in `overhead_s` (it only matters for E4).
+
 ---
 
 ## Open questions (resolve before submission)
 - [x] Team members and student numbers → D-015
 - [x] Real multi-machine run → D-016 (only if time permits)
-- [ ] Final parameter sizes (E, R) after measuring how long the smoke run takes.
+- [x] Final parameter sizes (E, R) after measuring how long the smoke run takes → D-021

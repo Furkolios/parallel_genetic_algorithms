@@ -73,6 +73,7 @@ PROBLEM_TITLES = {"tsp": "TSP (berlin52)", "linreg": "Linear-regression weights"
 
 # --- loading -----------------------------------------------------------------------------------------------------
 def load_results(folder: Path) -> tuple[str, pd.DataFrame, dict[tuple, dict]]:
+    """Read runs.csv (objective columns expanded), the experiment kind and all history files of a results folder."""
     cfg = yaml.safe_load((folder / "config.yaml").read_text(encoding="utf-8"))
     df = pd.read_csv(folder / "runs.csv")
     df["best_fitness"] = df["best_fitness"].astype(float)
@@ -88,6 +89,7 @@ def load_results(folder: Path) -> tuple[str, pd.DataFrame, dict[tuple, dict]]:
 
 
 def hist_of(row: pd.Series, histories: dict[tuple, dict]) -> dict | None:
+    """History file of one runs.csv row (None if missing)."""
     key = (row["problem"], row["method"], int(row["n_workers"]), int(row["G_in"]), int(row["epochs"]), int(row["seed"]))
     return histories.get(key)
 
@@ -107,7 +109,8 @@ def pm(series: pd.Series, digits: int = 4) -> str:
         return "–"
     mean = float(s.mean())
     if np.all(s.to_numpy() == np.round(s.to_numpy())) and abs(mean) >= 10:  # counts (evaluations, ...)
-        return f"{mean:.0f}" if len(s) == 1 else f"{mean:.0f} ± {float(s.std(ddof=1)):.0f}"
+        d = 0 if mean == round(mean) else 1
+        return f"{mean:.{d}f}" if len(s) == 1 else f"{mean:.{d}f} ± {float(s.std(ddof=1)):.{d}f}"
     d = _decimals(mean, digits)
     if len(s) == 1:
         return f"{mean:.{d}f}"
@@ -118,21 +121,25 @@ def pm(series: pd.Series, digits: int = 4) -> str:
 
 
 def md_table(header: list[str], rows: list[list[Any]]) -> str:
+    """A Markdown table."""
     lines = ["| " + " | ".join(header) + " |", "|" + "|".join("---" for _ in header) + "|"]
     lines += ["| " + " | ".join(str(c) for c in r) + " |" for r in rows]
     return "\n".join(lines)
 
 
 def methods_in(df: pd.DataFrame) -> list[str]:
+    """Methods present, in the fixed display order."""
     present = list(dict.fromkeys(df["method"]))
     return [m for m in METHOD_ORDER if m in present] + [m for m in present if m not in METHOD_ORDER]
 
 
 def efs_reference(methods: list[str]) -> str | None:
+    """The EFS method the baselines are tested against (remote if present)."""
     return "efs_remote" if "efs_remote" in methods else ("efs_local" if "efs_local" in methods else None)
 
 
 def mwu_p(a: pd.Series, b: pd.Series) -> float | None:
+    """Two-sided Mann-Whitney U p-value (None with fewer than 2 runs per side)."""
     a, b = a.dropna().to_numpy(), b.dropna().to_numpy()
     if len(a) < 2 or len(b) < 2:
         return None
@@ -144,6 +151,7 @@ def mwu_p(a: pd.Series, b: pd.Series) -> float | None:
 
 
 def fmt_p(p: float | None) -> str:
+    """p-value with a star when significant at 0.05."""
     if p is None:
         return "–"
     star = " *" if p < 0.05 else ""
@@ -164,6 +172,7 @@ OBJECTIVE_COLUMNS = {
 
 
 def accuracy_table(df: pd.DataFrame, problem: str) -> str:
+    """Accuracy table of one problem: fitness, objective metrics, gap and MWU vs EFS."""
     sub = df[df["problem"] == problem]
     methods = methods_in(sub)
     ref = efs_reference(methods)
@@ -184,6 +193,7 @@ def accuracy_table(df: pd.DataFrame, problem: str) -> str:
 
 
 def speed_table(df: pd.DataFrame, problem: str) -> str:
+    """Speed table of one problem: wall time, time-to-target, evaluations, compute, overhead, speedup."""
     sub = df[df["problem"] == problem]
     methods = methods_in(sub)
     base = sub[sub["method"] == "ga_slow"]["wall_s"].mean() if "ga_slow" in methods else np.nan
@@ -220,12 +230,14 @@ Y_LABEL = {"tsp": "best tour length", "linreg": "best MSE (log scale)", "featsel
 
 
 def style_axis(ax: plt.Axes, problem: str) -> None:
+    """Y scale and label for a problem."""
     if problem == "linreg":
         ax.set_yscale("log")
     ax.set_ylabel(Y_LABEL.get(problem, "best fitness"))
 
 
 def plot_convergence_generation(df: pd.DataFrame, hists: dict, problem: str, out: Path) -> Path:
+    """Mean best-so-far objective against generation, one line per algorithm."""
     sub = df[df["problem"] == problem]
     fig, ax = plt.subplots(figsize=(6.4, 3.8))
     for m in methods_in(sub):
@@ -239,7 +251,8 @@ def plot_convergence_generation(df: pd.DataFrame, hists: dict, problem: str, out
         y = to_display(problem, np.mean(np.vstack(curves), axis=0))
         x = np.arange(1, len(y) + 1)
         label = LABELS.get(m, m).replace(" remote (2 workers)", "").replace(" remote (K workers)", "")
-        label += " (local = remote)" if m in ("efs_remote", "island_remote") else ""
+        local_twin = m.replace("_remote", "_local")
+        label += " (local = remote)" if m.endswith("_remote") and local_twin in set(sub["method"]) else ""
         ax.plot(x, y, color=COLORS.get(m), label=label, marker=MARKERS.get(m), markevery=max(1, len(x) // 8), markersize=5)
     if problem == "tsp":
         ax.axhline(7542, color=INK2, linewidth=1, linestyle=":")
@@ -255,6 +268,7 @@ def plot_convergence_generation(df: pd.DataFrame, hists: dict, problem: str, out
 
 
 def plot_convergence_time(df: pd.DataFrame, hists: dict, problem: str, out: Path) -> Path:
+    """Median best-so-far objective against wall time, one line per method."""
     sub = df[df["problem"] == problem]
     fig, ax = plt.subplots(figsize=(6.4, 3.8))
     t_max = float(sub["wall_s"].max())
@@ -287,6 +301,7 @@ def plot_convergence_time(df: pd.DataFrame, hists: dict, problem: str, out: Path
 
 
 def plot_boxplot(df: pd.DataFrame, problem: str, out: Path) -> Path:
+    """Final result of every run, per method."""
     sub = df[df["problem"] == problem]
     methods = methods_in(sub)
     data = [to_display(problem, sub[sub["method"] == m]["best_fitness"].to_numpy()) for m in methods]
@@ -310,6 +325,7 @@ def plot_boxplot(df: pd.DataFrame, problem: str, out: Path) -> Path:
 
 
 def plot_time_breakdown(df: pd.DataFrame, out: Path, name: str = "time_breakdown.png") -> Path:
+    """Stacked bars: wall time minus critical-path overhead, plus overhead, per method and problem."""
     problems = list(dict.fromkeys(df["problem"]))
     fig, axes = plt.subplots(1, len(problems), figsize=(3.6 * len(problems) + 1.2, 3.4), squeeze=False, sharey=True)
     for col, (ax, problem) in enumerate(zip(axes[0], problems)):
@@ -342,6 +358,7 @@ def plot_time_breakdown(df: pd.DataFrame, out: Path, name: str = "time_breakdown
 
 
 def analyze_main(df: pd.DataFrame, hists: dict, figs: Path, tables: Path, prefix: str) -> tuple[str, list[Path]]:
+    """Tables and figures of a main-comparison experiment (E1 / smoke)."""
     parts, paths = [], []
     for problem in dict.fromkeys(df["problem"]):
         acc, spd = accuracy_table(df, problem), speed_table(df, problem)
@@ -365,6 +382,7 @@ def analyze_main(df: pd.DataFrame, hists: dict, figs: Path, tables: Path, prefix
 
 # --- E2: G_in sweep ----------------------------------------------------------------------------------------------
 def analyze_gin(df: pd.DataFrame, figs: Path, tables: Path) -> tuple[str, list[Path]]:
+    """Table and figure of the G_in sweep (E2)."""
     parts = []
     problems = list(dict.fromkeys(df["problem"]))
     fig, axes = plt.subplots(len(problems), 2, figsize=(9.0, 3.2 * len(problems)), squeeze=False)
@@ -387,11 +405,15 @@ def analyze_gin(df: pd.DataFrame, figs: Path, tables: Path) -> tuple[str, list[P
             gap_sd.append(s["gap_pct"].std(ddof=1) if len(s) > 1 else 0.0)
         table = md_table(
             ["G_in", "epochs", "runs", "wall s", "overhead s", "overhead share", "worker compute s", "final gap %",
-             "time-to-target s", "reached"],
+             "time-to-target s (epoch resolution)", "reached"],
             rows,
         )
         (tables / f"e2_gin_sweep_{problem}.md").write_text(table + "\n", encoding="utf-8")
-        parts.append(f"### {PROBLEM_TITLES.get(problem, problem)} (EFS remote, {int(sub['G_in'].iloc[0] * sub['epochs'].iloc[0])} generations)\n\n{table}\n")
+        parts.append(
+            f"### {PROBLEM_TITLES.get(problem, problem)} (EFS remote, {int(sub['G_in'].iloc[0] * sub['epochs'].iloc[0])} generations)\n\n"
+            f"{table}\n\nTime-to-target is measured at epoch boundaries, so its resolution is G_in generations: compare it "
+            "across G_in with care (D-022).\n"
+        )
         x = np.arange(len(gins))
         walls, overs = np.array(walls), np.array(overs)
         ax = axes[row][0]
@@ -422,33 +444,47 @@ def analyze_gin(df: pd.DataFrame, figs: Path, tables: Path) -> tuple[str, list[P
 
 # --- E3: scaling -------------------------------------------------------------------------------------------------
 def amdahl(n: np.ndarray, f: float) -> np.ndarray:
+    """Amdahl's law: speedup on n workers with serial fraction f."""
     return 1.0 / (f + (1.0 - f) / n)
 
 
 def analyze_scaling(df: pd.DataFrame, figs: Path, tables: Path) -> tuple[str, list[Path]]:
+    """Table and figure of the worker-scaling experiment (E3), with an Amdahl fit.
+
+    K islands keep K elites, so K islands evaluate fewer children per generation than one island (D-022). Speedup is
+    therefore reported twice: raw wall time, and work-normalized (wall time per evaluation). The Amdahl fit uses the
+    work-normalized speedup.
+    """
     parts, paths = [], []
     for problem in dict.fromkeys(df["problem"]):
         sub = df[df["problem"] == problem]
         ks = sorted(sub["n_workers"].unique())
-        base = sub[sub["n_workers"] == ks[0]]["wall_s"].mean() * ks[0]
         walls = np.array([sub[sub["n_workers"] == k]["wall_s"].mean() for k in ks])
-        speed = base / walls
+        evals = np.array([sub[sub["n_workers"] == k]["evaluations"].mean() for k in ks])
+        per_eval = walls / evals
+        speed_raw = walls[0] / walls
+        speed = per_eval[0] / per_eval  # work-normalized
         try:
             (f_serial,), _ = curve_fit(amdahl, np.array(ks, float), speed, p0=[0.1], bounds=(0.0, 1.0))
         except (RuntimeError, ValueError):
             f_serial = float("nan")
         rows = []
-        for k, w, s in zip(ks, walls, speed):
+        for k, sr, s in zip(ks, speed_raw, speed):
             g = sub[sub["n_workers"] == k]
-            rows.append([k, 2 * int(g["N"].iloc[0]) // k, len(g), pm(g["wall_s"], 3), pm(g["overhead_s"], 2),
-                         pm(g["compute_s"], 3), f"{s:.2f}×", f"{s / k * 100:.0f} %", f"{amdahl(np.array([k]), f_serial)[0]:.2f}×",
-                         pm(g["gap_pct"], 3)])
-        table = md_table(["K = workers", "island size", "runs", "wall s", "overhead s", "worker compute s", "speedup",
-                          "efficiency", "Amdahl fit", "final gap %"], rows)
+            rows.append([k, 2 * int(g["N"].iloc[0]) // k, len(g), pm(g["wall_s"], 3), pm(g["evaluations"], 4),
+                         pm(g["wall_s"] / g["evaluations"] * 1000, 3), pm(g["overhead_s"], 2), pm(g["compute_s"], 3),
+                         f"{sr:.2f}×", f"{s:.2f}×", f"{s / k * 100:.0f} %",
+                         f"{amdahl(np.array([k]), f_serial)[0]:.2f}×", pm(g["gap_pct"], 3)])
+        table = md_table(["K = workers", "island size", "runs", "wall s", "evaluations", "ms / evaluation", "overhead s",
+                          "worker compute s", "raw speedup", "speedup per evaluation", "efficiency (per eval.)",
+                          "Amdahl fit", "final gap %"], rows)
         (tables / f"e3_scaling_{problem}.md").write_text(table + "\n", encoding="utf-8")
         parts.append(
             f"### {PROBLEM_TITLES.get(problem, problem)} (island model, K = W)\n\n{table}\n\n"
-            f"Speedup = T(K=1) / T(K). Least-squares Amdahl fit S(n) = 1 / (f + (1 − f)/n): serial fraction f = {f_serial:.3f}.\n"
+            "Raw speedup = T(K=1) / T(K). Because each island keeps its own elite, K islands evaluate fewer children per "
+            "generation (2N − K instead of 2N − 1, plus memoization differences), so the work-normalized speedup "
+            "(T/evaluations at K=1) / (T/evaluations at K) is the fair one (D-022). Least-squares Amdahl fit on it, "
+            f"S(n) = 1 / (f + (1 − f)/n): serial fraction f = {f_serial:.3f}.\n"
         )
         fig, axes = plt.subplots(1, 2, figsize=(9.0, 3.4))
         ax = axes[0]
@@ -464,7 +500,8 @@ def analyze_scaling(df: pd.DataFrame, figs: Path, tables: Path) -> tuple[str, li
         if np.isfinite(f_serial):
             ax.plot(dense, amdahl(dense, f_serial), color="#f47230", linestyle="--", linewidth=1.5,
                     label=f"Amdahl fit, f = {f_serial:.3f}")
-        ax.plot(ks, speed, color="#257de0", marker="o", markersize=6, label="measured")
+        ax.plot(ks, speed_raw, color="#00b894", marker="s", markersize=6, linewidth=1.5, label="measured, raw wall time")
+        ax.plot(ks, speed, color="#257de0", marker="o", markersize=6, label="measured, per evaluation")
         ax.set_xticks(ks, [str(k) for k in ks])
         ax.set_xlabel("workers = islands (K)")
         ax.set_ylabel("speedup vs K = 1")
@@ -488,6 +525,7 @@ SECTION_TITLES = {
 
 
 def main(argv: list[str] | None = None) -> None:
+    """Entry point."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--results", nargs="+", required=True, help="results folders (each with runs.csv and config.yaml)")
     ap.add_argument("--out", default="results", help="where figures/, tables/ and summary.md go (default: results)")
