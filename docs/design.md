@@ -275,7 +275,6 @@ a stacked bar of wall time split into compute and overhead; the G_in sweep; the 
 ## 9. Repository layout
 ```
 parallel_genetic_algorithms/
-├── CLAUDE.md                 # instructions for Claude Code
 ├── README.md                 # how to install, run workers, run experiments
 ├── requirements.txt
 ├── docs/  design.md  tasks.md  decisions.md
