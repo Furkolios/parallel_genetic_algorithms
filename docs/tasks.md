@@ -43,7 +43,7 @@ Deadline: **Sat 12 Dec, 23:59**. Target: an acceptable, complete version (throug
 - **Check:** `python -m experiments.run_experiment --config experiments/configs/smoke.yaml --spawn-workers 4` finishes and writes results.
 
 ## Phase 5: Analysis
-- [ ] `experiments/analyze.py`: mean ± std tables per problem (accuracy and speed), Mann–Whitney U of EFS vs each baseline, time-to-target,
+- [x] `experiments/analyze.py`: mean ± std tables per problem (accuracy and speed), Mann–Whitney U of EFS vs each baseline, time-to-target,
       speedup; figures (convergence by generation and by time, boxplots, compute vs overhead bars, G_in sweep, scaling) → `results/figures`,
       `results/tables/*.md`, `results/summary.md`
 - **Check:** running it on the smoke results produces every figure and table without errors.

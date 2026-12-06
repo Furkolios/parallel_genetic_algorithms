@@ -1,0 +1,18 @@
+# Tiny version of E3 (worker scaling) to exercise the analysis code path. Needs 4 workers.
+experiment: smoke_scaling
+kind: scaling
+seeds: 2
+methods: [island_remote]
+problems:
+  featsel:
+    spec: {name: featsel, params: {n: 2000, n_features: 50, seed: 42, alpha: 0.9, cv: 3}}
+    N: 8
+    G_in: 2
+    epochs: 3
+    islands: {mu: 0.1, migrants: 1}
+    ga: {memoize: true}
+    target: {}
+variants:
+  - {label: k1, islands: {K: 1}}
+  - {label: k2, islands: {K: 2}}
+  - {label: k4, islands: {K: 4}}

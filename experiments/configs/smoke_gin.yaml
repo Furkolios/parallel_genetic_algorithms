@@ -1,0 +1,21 @@
+# Tiny version of E2 (G_in sweep) to exercise the analysis code path.
+experiment: smoke_gin
+kind: gin_sweep
+seeds: 2
+methods: [efs_remote]
+problems:
+  tsp:
+    spec: {name: tsp, params: {instance: berlin52}}
+    N: 20
+    generations: 20
+    target: {gap_pct: 10}
+  featsel:
+    spec: {name: featsel, params: {n: 2000, n_features: 50, seed: 42, alpha: 0.9, cv: 3}}
+    N: 6
+    generations: 10
+    ga: {memoize: true}
+    target: {}
+variants:
+  - {label: gin1, G_in: 1}
+  - {label: gin5, G_in: 5}
+  - {label: gin10, G_in: 10}
