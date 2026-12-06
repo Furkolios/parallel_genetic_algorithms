@@ -103,6 +103,27 @@ port often ends in `ConnectTimeout` (about 2 s of SYN retries) rather than `Conn
 unhealthy and the task is reassigned, so later epochs skip it. Consequence: a crash mid-request costs one backoff step (1 s) before the
 reconnect fails and the task moves (seen in the E4 log).
 
+### D-019: One BLAS/OpenMP thread per process
+Accepted (implementation) · Context: all workers share one 24-core laptop, and numpy/scikit-learn would otherwise start a BLAS
+thread pool in every process. W workers would then oversubscribe the CPU, and the serial baseline would quietly use several cores,
+which makes the speed comparison unfair.
+**Decision:** spawned workers, the PowerShell/bash scripts, the runner (coordinator and `LocalExecutor`) and the tests set
+`OMP_NUM_THREADS = OPENBLAS_NUM_THREADS = MKL_NUM_THREADS = 1`. One process = one core, so "W workers" really means W cores.
+Consequence: speedups compare equal per-process resources, and local and remote numerics are identical (needed for D-010 on featsel).
+
+### D-020: History granularity, time-to-target and featsel "gap"
+Accepted (implementation) · Context: design.md §4.3/§7 ask for a history and a time-to-target, but wall-clock time is only known at epoch
+boundaries (the coordinator does not see inside a worker's G_in generations).
+**Decision:** (a) `history` has one entry per epoch `{epoch, generation, elapsed_s, best_fitness, best_individual}`, and the history file
+also stores `best_per_generation` (max over lanes or islands, per generation) for convergence-by-generation plots. (b) Time-to-target is
+computed after the run (outside the timed region) from the per-epoch best individual, so its resolution is one epoch. (c) The TSP and
+linreg targets are the gaps of design.md §7 (10 %, 1 %). The featsel target is "CV accuracy ≥ accuracy of the all-features model", and the
+accuracy is recovered exactly from the fitness and the number of selected features, with no extra CV call. (d) `gap_pct` in runs.csv is
+`(f_ref − f) / |f_ref|` with f_ref = −7542 (TSP), −MSE_OLS (linreg), and for featsel the fitness of the true 10-feature subset
+(it can be negative if the GA beats that subset on this CV split).
+(e) History file names are `<problem>_<method>[_<variant>]_<seed>.json`. The variant label (for example `gin5`, `k4`) is added only for
+sweep experiments, so that names stay unique.
+
 ---
 
 ## Open questions (resolve before submission)

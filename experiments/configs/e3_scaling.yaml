@@ -1,0 +1,24 @@
+# E3: worker scaling. Island model on featsel with K = W in {1, 2, 4, 8} (one island per worker), same total population 2N = 40.
+# Needs 8 workers: --spawn-workers 8
+experiment: e3_scaling
+kind: scaling
+seeds: 3
+request_timeout_s: 120
+methods: [island_remote]
+ga: {tournament_k: 3, crossover_rate: 0.9, elitism: 1}
+problems:
+  featsel:
+    spec: {name: featsel, params: {n: 2000, n_features: 50, seed: 42, alpha: 0.9, cv: 3}}
+    N: 20
+    G_in: 5
+    epochs: 10
+    mu_slow: 0.1
+    mu_fast: 0.9
+    islands: {mu: 0.1, migrants: 1}
+    ga: {memoize: true}
+    target: {}
+variants:
+  - {label: k1, islands: {K: 1}}
+  - {label: k2, islands: {K: 2}}
+  - {label: k4, islands: {K: 4}}
+  - {label: k8, islands: {K: 8}}

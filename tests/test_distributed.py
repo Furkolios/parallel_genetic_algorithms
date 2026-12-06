@@ -80,3 +80,12 @@ async def test_killing_a_worker_mid_run_gives_identical_result() -> None:
     assert victim.proc.poll() is not None
     assert healthy == [procs[0].url]
     assert "worker_unhealthy" in events and "reassign" in events
+
+
+async def test_featsel_efs_local_equals_remote(workers) -> None:
+    spec = {"name": "featsel", "params": {"n": 2000, "seed": 42}}
+    cfg = AlgoConfig(N=6, G_in=2, epochs=2, ga={"memoize": True})
+    local = await ALGORITHMS["efs"](spec, cfg, LocalExecutor(), seed=4)
+    async with RemoteExecutor([w.url for w in workers[:2]]) as ex:
+        remote = await ALGORITHMS["efs"](spec, cfg, ex, seed=4)
+    _same(local, remote)
