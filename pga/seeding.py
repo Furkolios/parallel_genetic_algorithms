@@ -1,9 +1,8 @@
-"""Deterministic seed derivation.
+"""Seed derivation.
 
-Every random stream in the project comes from ``SeedSequence([run_seed, epoch, lane_index])``, so a task's
-result depends only on its inputs and never on which worker ran it or how many retries happened (D-010).
-
-Epoch 0 is reserved for initial populations; evolution epochs are numbered from 1.
+Every random stream comes from ``SeedSequence([run_seed, epoch, lane_index])``, so a task's result depends only
+on its inputs, not on which worker ran it or how many retries there were (D-010).
+Epoch 0 is used for the initial populations; evolution epochs start at 1.
 """
 
 from __future__ import annotations

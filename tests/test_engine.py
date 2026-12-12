@@ -1,4 +1,4 @@
-"""Phase 1 tests: GA engine."""
+"""Tests for the GA engine."""
 
 from __future__ import annotations
 

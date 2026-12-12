@@ -10,15 +10,14 @@ INF443 Distributed Systems and Applications, 2026–2027, Project 2: Parallel Ge
 | 23401069 | Onur Kılıçaslan |
 | 23401092 | Onur Deniz Özdemir |
 
-This project is a distributed implementation of **Evolving Fast and Slow (EFS)** ([arXiv 2005.05268](https://arxiv.org/abs/2005.05268)).
+A distributed implementation of Evolving Fast and Slow (EFS) ([arXiv 2005.05268](https://arxiv.org/abs/2005.05268)).
 EFS runs two GAs from the same population, one with a high mutation rate and one with a low one, and merges them after every block of
-G_in sub-generations. The two lanes run on **FastAPI workers**, and an **asyncio/httpx coordinator** sends the work and aggregates it.
-It is applied to TSP (berlin52), linear-regression weights and feature selection. EFS is compared with standard GAs (speed and accuracy)
-and, as the bonus, with the **island model**.
+G_in sub-generations. The two lanes run on FastAPI workers, and a coordinator (asyncio + httpx) sends them the work and merges the results.
+We apply it to TSP (berlin52), linear-regression weights and feature selection, compare it with standard GAs (speed and accuracy)
+and, for the bonus, with the island model.
 
-- Specification: [`docs/design.md`](docs/design.md) · decisions: [`docs/decisions.md`](docs/decisions.md) · checklist: [`docs/tasks.md`](docs/tasks.md)
-- Results: `results/summary.md` (generated; see "Reproducing the experiments")
-- Authorship: implementation assisted by Claude Code; design, experiments and analysis by the team.
+- Design: [`docs/design.md`](docs/design.md), decisions: [`docs/decisions.md`](docs/decisions.md), checklist: [`docs/tasks.md`](docs/tasks.md)
+- Results: `results/summary.md` (generated, see "Reproducing the experiments")
 
 ## Install
 
@@ -28,7 +27,7 @@ Python 3.10+ (developed with 3.12 on Windows 11).
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-pytest -q                      # 53 tests, ~40 s (some start real worker processes on ports 8711-8722)
+pytest -q                      # 53 tests, 20-40 s (some start real worker processes on ports 8711-8722)
 ```
 
 On Linux or macOS, activate with `source .venv/bin/activate`; everything else is the same.
@@ -38,7 +37,7 @@ On Linux or macOS, activate with `source .venv/bin/activate`; everything else is
 Workers are stateless FastAPI services. `POST /evolve` takes a population, the GA parameters, a mutation rate, a generation count and
 a seed, and returns the evolved population. `GET /health` and `GET /info` describe the worker. `/docs` shows the OpenAPI schema.
 
-**One machine.** Start four workers on 127.0.0.1:8001–8004:
+One machine: start four workers on 127.0.0.1:8001–8004:
 
 ```powershell
 .\scripts\start_workers.ps1 -Count 4
@@ -54,7 +53,7 @@ A single worker by hand:
 python -m uvicorn pga.worker.app:app --host 127.0.0.1 --port 8001
 ```
 
-**Several machines (LAN).** On each worker machine (same repository and venv), allow the port through the firewall and run:
+Several machines (LAN): on each worker machine (same repository and venv), allow the port through the firewall and run:
 
 ```powershell
 .\scripts\start_workers.ps1 -Count 1 -BindHost 0.0.0.0     # or: python -m uvicorn pga.worker.app:app --host 0.0.0.0 --port 8001
@@ -66,7 +65,7 @@ Then on the coordinator, replace `<ip1>` ... `<ip4>` with the worker machines' r
 python -m experiments.run_experiment --config experiments/configs/e1_main.yaml --workers http://<ip1>:8001 http://<ip2>:8001 http://<ip3>:8001 http://<ip4>:8001
 ```
 
-On **one machine** with workers already started by `start_workers.ps1`, point `--workers` at localhost instead
+On one machine with workers already started by `start_workers.ps1`, point `--workers` at localhost instead
 (or skip the script and use `--spawn-workers 4`):
 
 ```powershell
@@ -83,10 +82,10 @@ are already in `runs.csv`. Add `--fresh` to start over.
 | Experiment | Command | Run time measured on the dev laptop |
 |---|---|---|
 | Smoke test (all methods × 3 problems × 2 seeds) | `python -m experiments.run_experiment --config experiments/configs/smoke.yaml --spawn-workers 4` | < 1 min |
-| **E1** main comparison (6 methods × 3 problems × 15 seeds) | `python -m experiments.run_experiment --config experiments/configs/e1_main.yaml --spawn-workers 4` | 23 min |
-| **E2** G_in sweep (EFS remote, TSP + featsel, G_in ∈ {1, 5, 10, 25}) | `python -m experiments.run_experiment --config experiments/configs/e2_gin_sweep.yaml --spawn-workers 2` | 3 min |
-| **E3** worker scaling (island model on featsel, K = W ∈ {1, 2, 4, 8}) | `python -m experiments.run_experiment --config experiments/configs/e3_scaling.yaml --spawn-workers 8` | 2 min |
-| **E4** fault-tolerance demo (kill a worker mid-run) | `python -m experiments.fault_demo` | 35 s |
+| E1 main comparison (6 methods × 3 problems × 15 seeds) | `python -m experiments.run_experiment --config experiments/configs/e1_main.yaml --spawn-workers 4` | 23 min |
+| E2 G_in sweep (EFS remote, TSP + featsel, G_in ∈ {1, 5, 10, 25}) | `python -m experiments.run_experiment --config experiments/configs/e2_gin_sweep.yaml --spawn-workers 2` | 3 min |
+| E3 worker scaling (island model on featsel, K = W ∈ {1, 2, 4, 8}) | `python -m experiments.run_experiment --config experiments/configs/e3_scaling.yaml --spawn-workers 8` | 2 min |
+| E4 fault-tolerance demo (kill a worker mid-run) | `python -m experiments.fault_demo` | 35 s |
 | Analysis (tables, figures, `results/summary.md`) | `python -m experiments.analyze --results results/e1_main results/e2_gin_sweep results/e3_scaling --out results` | < 1 min |
 
 To analyze only the smoke run: `python -m experiments.analyze --results results/smoke --out results/smoke/analysis`.
@@ -94,7 +93,7 @@ To analyze only the smoke run: `python -m experiments.analyze --results results/
 Methods: `ga_slow` / `ga_fast` (standard GA, population 2N, μ = 0.1 / 0.9, in-process), `efs_local` (EFS, both lanes in-process,
 one after the other), `efs_remote` (EFS, one lane per worker, 2 workers), `island_local` / `island_remote` (K islands of 2N/K with ring
 migration; remote = one island per worker). All methods use the same GA engine and the same evaluation budget. For the same seed, local
-and remote runs give **bit-identical** results (D-010), so any time difference comes from distribution alone.
+and remote runs give bit-identical results (D-010), so any time difference comes from distribution alone.
 
 ## Repository layout
 
@@ -118,13 +117,12 @@ data/tsp/                 berlin52.tsp, berlin52.opt.tour (TSPLIB; optimal tour 
 tests/                    problems, engine, algorithms, worker endpoints, fault handling, local == remote, runner
 ```
 
-## Design highlights
+## Design notes
 
-- **Stateless, idempotent workers.** Each request carries the population, parameters and seed, so a request can be retried or
-  reassigned without changing the result.
-- **Send the computation, not the data.** Workers rebuild problem instances from a small spec (cached per process). Only populations
-  travel over the network.
-- **Coarse-grained requests.** One request covers G_in generations. E2 measures the communication/computation trade-off.
-- **Error-type-aware fault handling** (D-012, D-018). On ConnectError the task is reassigned at once. A timeout, a dropped connection
-  or a 5xx response is retried with backoff (1, 2, 4 s) and then reassigned. A 4xx response is never retried.
-- **Executor abstraction.** The same algorithm code runs on `LocalExecutor` or `RemoteExecutor`.
+- Workers are stateless. Each request carries the population, the parameters and the seed, so it can be retried or sent to
+  another worker without changing the result.
+- Workers rebuild the problem instance from a small spec (cached per process), so only populations go over the network.
+- One request covers G_in generations. E2 measures what this does to the communication/computation ratio.
+- Fault handling depends on the error type (D-012, D-018): on ConnectError the task goes to another worker right away; a timeout,
+  a dropped connection or a 5xx is retried with backoff (1, 2, 4 s) and then reassigned; a 4xx is never retried.
+- The algorithms only see an `Executor`, so the same code runs on `LocalExecutor` or `RemoteExecutor`.

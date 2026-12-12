@@ -19,7 +19,7 @@ FAST, SLOW = 0, 1
 
 
 def merge_top_n(results: list[EvolveResult], n: int) -> tuple[list[list[float]], list[float]]:
-    """Union of the lanes' populations, truncated to the best ``n`` (stable on ties: fast lane first)."""
+    """Merge the lane populations and keep the best ``n``. On ties the fast lane wins because it comes first."""
     pop = [ind for r in results for ind in r.population]
     fit = [f for r in results for f in r.fitness]
     keep = top_n(fit, n)

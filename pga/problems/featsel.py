@@ -44,7 +44,6 @@ class FeatSelProblem:
         self.folds = list(KFold(n_splits=cv, shuffle=False).split(self.X))
         self.genome_length = n_features
 
-    # --- genotype operations -------------------------------------------------------------------------------------
     def random_individual(self, rng: np.random.Generator) -> Individual:
         return rng.integers(0, 2, size=self.n_features).astype(np.int8)
 
@@ -80,7 +79,6 @@ class FeatSelProblem:
         flips = rng.random(self.n_features) < rate
         return np.where(flips, 1 - ind, ind).astype(np.int8)
 
-    # --- wire format ---------------------------------------------------------------------------------------------
     def to_json(self, ind: Individual) -> list:
         return [int(x) for x in ind]
 
@@ -90,7 +88,6 @@ class FeatSelProblem:
     def key(self, ind: Individual) -> bytes:
         return ind.tobytes()
 
-    # --- metrics -------------------------------------------------------------------------------------------------
     @cached_property
     def true_mask(self) -> np.ndarray:
         mask = np.zeros(self.n_features, dtype=np.int8)

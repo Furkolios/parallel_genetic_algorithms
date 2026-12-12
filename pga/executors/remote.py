@@ -1,13 +1,13 @@
-"""Remote executor: sends evolve tasks to FastAPI workers over HTTP with ``httpx.AsyncClient`` + ``asyncio.gather``.
+"""Remote executor: sends evolve tasks to the FastAPI workers (httpx.AsyncClient + asyncio.gather).
 
 Fault handling by error type (D-012):
 
-* ConnectError / ConnectTimeout: the worker is down. Mark it unhealthy and reassign the task at once.
-* ReadTimeout, other transport errors (connection dropped mid-request) or HTTP 5xx: retry on the same worker with
-  exponential backoff (1, 2, 4 s by default), then mark it unhealthy and reassign (D-018).
-* HTTP 4xx: a bug in the request. Never retried; raised immediately.
+- ConnectError / ConnectTimeout: the worker is down, mark it unhealthy and reassign the task right away.
+- ReadTimeout, other transport errors (connection dropped mid-request) or HTTP 5xx: retry on the same worker with
+  backoff (1, 2, 4 s by default), then mark it unhealthy and reassign (D-018).
+- HTTP 4xx: the request itself is wrong, so it is never retried.
 
-Reassignment is safe because a task is a pure function of its request (D-010).
+Reassigning is safe because a task is a pure function of its request (D-010).
 """
 
 from __future__ import annotations
@@ -40,7 +40,7 @@ class ResponseValidationError(RuntimeError):
 
 
 class _Reassign(Exception):
-    """Internal: give up on this worker and move the task to another one."""
+    """Raised internally to give up on a worker and move the task to another one."""
 
 
 class RemoteExecutor:
@@ -73,7 +73,6 @@ class RemoteExecutor:
     def n_workers(self) -> int:
         return len(self.urls)
 
-    # --- lifecycle -----------------------------------------------------------------------------------------------
     async def __aenter__(self) -> "RemoteExecutor":
         return self
 
@@ -116,7 +115,6 @@ class RemoteExecutor:
         task = EvolveTask("warmup", population, None, 0.1, 1, 0)
         await asyncio.gather(*(self._run_task(problem_spec, ga_params, task, url) for url in list(self.healthy)))
 
-    # --- execution -----------------------------------------------------------------------------------------------
     async def evolve_many(
         self, problem_spec: dict[str, Any], ga_params: dict[str, Any], tasks: list[EvolveTask]
     ) -> list[EvolveResult]:

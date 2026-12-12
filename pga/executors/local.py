@@ -10,7 +10,7 @@ from pga.worker.handler import run_evolve
 
 
 class LocalExecutor:
-    """Serial, in-process execution. ``rtt = compute`` and ``worker = "local"``."""
+    """Runs the tasks one by one in this process; rtt is just the compute time."""
 
     name = "local"
     n_workers = 1

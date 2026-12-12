@@ -6,10 +6,10 @@ import sys
 
 
 def disable_power_throttling() -> bool:
-    """Opt this process out of Windows "EcoQoS" execution-speed throttling of background processes.
+    """Turn off Windows "EcoQoS" throttling for this process.
 
-    Workers and the runner have no visible window, so Windows 11 may run them on efficiency cores at low clock
-    speed, which makes wall times swing between runs. Returns True if the setting was applied (always False off Windows).
+    Workers and the runner have no window, so Windows 11 may put them on efficiency cores at a low clock speed and
+    wall times then jump between runs. Returns True if the setting was applied (always False on other systems).
     """
     if sys.platform != "win32":
         return False

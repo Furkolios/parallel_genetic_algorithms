@@ -19,5 +19,5 @@ def elite_indices(fitness: np.ndarray, n_elite: int) -> np.ndarray:
 
 
 def top_n(fitness: np.ndarray, n: int) -> np.ndarray:
-    """Indices of the ``n`` best individuals, best first, stable on ties (used by the EFS merge)."""
+    """Indices of the ``n`` best individuals, best first, stable on ties (EFS merge and island migration)."""
     return np.argsort(-np.asarray(fitness, dtype=float), kind="stable")[:n]

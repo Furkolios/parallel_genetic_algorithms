@@ -1,4 +1,4 @@
-"""Experiment configuration: YAML file -> resolved per-problem settings -> the list of runs to execute.
+"""Experiment configuration: reads a YAML file and expands it into the list of runs.
 
 YAML layout (see ``experiments/configs/*.yaml``)::
 

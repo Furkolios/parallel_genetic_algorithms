@@ -1,4 +1,4 @@
-"""Pydantic models shared by workers and the coordinator: the wire contract of ``POST /evolve`` (design.md §4.5)."""
+"""Pydantic models of the ``POST /evolve`` request and response (design.md section 4.5)."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field, model_validator
 
 
 class ProblemSpec(BaseModel):
-    """A small, self-contained description from which a worker rebuilds the problem instance."""
+    """Problem name and parameters; enough for a worker to rebuild the instance."""
 
     name: Literal["tsp", "linreg", "featsel"]
     params: dict[str, Any] = {}
@@ -24,7 +24,7 @@ class GAParams(BaseModel):
 
 
 class EvolveRequest(BaseModel):
-    """Everything a worker needs to evolve one population for ``n_generations`` (stateless, idempotent)."""
+    """One evolve task. It carries everything the worker needs, so the worker keeps no state."""
 
     problem: ProblemSpec
     ga: GAParams = GAParams()

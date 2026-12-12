@@ -1,12 +1,12 @@
 """Run an experiment: methods x problems x seeds, written to results/<experiment>/.
 
-Examples::
+Examples:
 
     python -m experiments.run_experiment --config experiments/configs/smoke.yaml --spawn-workers 4
     python -m experiments.run_experiment --config experiments/configs/e1_main.yaml --workers http://10.0.0.2:8001 http://10.0.0.3:8001
 
-Outputs: ``runs.csv`` (one row per run, appended as runs finish), ``histories/*.json`` and ``config.yaml``.
-The runner is resumable: runs already in ``runs.csv`` are skipped. Use ``--fresh`` to start over.
+Writes runs.csv (one row per finished run), histories/*.json and config.yaml.
+Runs already in runs.csv are skipped, so an interrupted experiment can be resumed. Use --fresh to start over.
 """
 
 from __future__ import annotations
@@ -189,7 +189,7 @@ async def run_all(exp: ExperimentConfig, worker_urls: list[str], limit: int | No
     return len(todo)
 
 
-def write_config_copy(exp: ExperimentConfig, args: argparse.Namespace) -> None:
+def write_config_copy(exp: ExperimentConfig) -> None:
     """Save the raw and resolved configuration next to the results."""
     exp.output_dir.mkdir(parents=True, exist_ok=True)
     resolved = {
@@ -207,7 +207,6 @@ def write_config_copy(exp: ExperimentConfig, args: argparse.Namespace) -> None:
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    """Command-line options."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--config", required=True, help="experiment YAML file")
     ap.add_argument("--spawn-workers", type=int, default=0, metavar="N", help="start N local workers for this run")
@@ -220,14 +219,14 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 
 def main(argv: list[str] | None = None) -> None:
-    """Entry point: load the config, optionally spawn workers, run, and always stop spawned workers."""
+    """Load the config, start workers if asked, run everything and stop the spawned workers again."""
     logging.basicConfig(level=logging.WARNING, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     args = parse_args(argv)
     disable_power_throttling()
     exp = load_config(args.config, args.output)
     if args.fresh and exp.output_dir.exists():
         shutil.rmtree(exp.output_dir)
-    write_config_copy(exp, args)
+    write_config_copy(exp)
     procs: list[WorkerProcess] = []
     try:
         urls = list(args.workers)

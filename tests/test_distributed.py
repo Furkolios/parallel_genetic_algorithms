@@ -1,4 +1,4 @@
-"""Phase 3 tests with real worker processes: local == remote, and a worker killed mid-run."""
+"""Tests with real worker processes: local == remote, and a worker killed mid-run."""
 
 from __future__ import annotations
 

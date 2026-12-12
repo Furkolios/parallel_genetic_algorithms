@@ -1,4 +1,4 @@
-"""Phase 1 tests: problem instances and operators."""
+"""Tests for the problem instances and their operators."""
 
 from __future__ import annotations
 

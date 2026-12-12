@@ -3,8 +3,8 @@
     python -m experiments.analyze --results results/e1_main results/e2_gin_sweep results/e3_scaling --out results
     python -m experiments.analyze --results results/smoke --out results/smoke/analysis
 
-Each results folder's ``config.yaml`` says which kind of experiment it holds (main | gin_sweep | scaling); the analysis
-for that kind is applied. Every number comes from the runs.csv / history files; nothing is typed in by hand.
+The kind of experiment (main, gin_sweep or scaling) is read from each folder's config.yaml.
+All numbers come from the runs.csv and history files.
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ import yaml  # noqa: E402
 from scipy.optimize import curve_fit  # noqa: E402
 from scipy.stats import mannwhitneyu  # noqa: E402
 
-# --- style (dataviz reference palette: fixed categorical order, recessive grid, text in text inks) -----------------
+# Fixed colour and marker per method so all figures match.
 METHOD_ORDER = ["ga_slow", "ga_fast", "efs_local", "efs_remote", "island_local", "island_remote"]
 COLORS = {
     "ga_slow": "#257de0",
@@ -71,9 +71,9 @@ plt.rcParams.update(
 PROBLEM_TITLES = {"tsp": "TSP (berlin52)", "linreg": "Linear-regression weights", "featsel": "Feature selection"}
 
 
-# --- loading -----------------------------------------------------------------------------------------------------
+# loading
 def load_results(folder: Path) -> tuple[str, pd.DataFrame, dict[tuple, dict]]:
-    """Read runs.csv (objective columns expanded), the experiment kind and all history files of a results folder."""
+    """Read runs.csv, the experiment kind and the history files of a results folder."""
     cfg = yaml.safe_load((folder / "config.yaml").read_text(encoding="utf-8"))
     df = pd.read_csv(folder / "runs.csv")
     df["best_fitness"] = df["best_fitness"].astype(float)
@@ -94,7 +94,7 @@ def hist_of(row: pd.Series, histories: dict[tuple, dict]) -> dict | None:
     return histories.get(key)
 
 
-# --- formatting --------------------------------------------------------------------------------------------------
+# formatting
 def _decimals(value: float, digits: int) -> int:
     """Decimals that show ``digits`` significant digits of ``value`` (fixed notation, at most 6)."""
     if value == 0 or not np.isfinite(value):
@@ -103,7 +103,7 @@ def _decimals(value: float, digits: int) -> int:
 
 
 def pm(series: pd.Series, digits: int = 4) -> str:
-    """'mean ± std' in fixed notation, both with the same number of decimals."""
+    """'mean +- std' in fixed notation, both with the same number of decimals."""
     s = pd.to_numeric(series, errors="coerce").dropna()
     if s.empty:
         return "–"
@@ -121,7 +121,6 @@ def pm(series: pd.Series, digits: int = 4) -> str:
 
 
 def md_table(header: list[str], rows: list[list[Any]]) -> str:
-    """A Markdown table."""
     lines = ["| " + " | ".join(header) + " |", "|" + "|".join("---" for _ in header) + "|"]
     lines += ["| " + " | ".join(str(c) for c in r) + " |" for r in rows]
     return "\n".join(lines)
@@ -158,7 +157,7 @@ def fmt_p(p: float | None) -> str:
     return f"{p:.3g}{star}"
 
 
-# --- main comparison (E1 / smoke) --------------------------------------------------------------------------------
+# main comparison (E1 / smoke)
 OBJECTIVE_COLUMNS = {
     "tsp": [("obj_tour_length", "tour length", 5)],
     "linreg": [("obj_mse", "MSE", 4), ("obj_w_dist_ols", "‖w − w_ols‖", 3)],
@@ -313,7 +312,7 @@ def plot_boxplot(df: pd.DataFrame, problem: str, out: Path) -> Path:
         patch.set_facecolor(COLORS.get(m, "#999999"))
         patch.set_alpha(0.85)
         patch.set_edgecolor("white")
-    for i, (vals, m) in enumerate(zip(data, methods), 1):
+    for i, vals in enumerate(data, 1):
         jitter = np.linspace(-0.12, 0.12, len(vals)) if len(vals) > 1 else [0.0]
         ax.scatter(np.full(len(vals), i) + jitter, vals, s=12, color=INK, alpha=0.6, zorder=3, linewidths=0)
     ax.set_xticks(range(1, len(methods) + 1), [LABELS.get(m, m).replace(" (", "\n(") for m in methods], fontsize=7)
@@ -382,7 +381,7 @@ def analyze_main(df: pd.DataFrame, hists: dict, figs: Path, tables: Path, prefix
     return "\n".join(parts), paths
 
 
-# --- E2: G_in sweep ----------------------------------------------------------------------------------------------
+# E2: G_in sweep
 def analyze_gin(df: pd.DataFrame, figs: Path, tables: Path) -> tuple[str, list[Path]]:
     """Table and figure of the G_in sweep (E2)."""
     parts = []
@@ -444,7 +443,7 @@ def analyze_gin(df: pd.DataFrame, figs: Path, tables: Path) -> tuple[str, list[P
     return "\n".join(parts), [path]
 
 
-# --- E3: scaling -------------------------------------------------------------------------------------------------
+# E3: scaling
 def amdahl(n: np.ndarray, f: float) -> np.ndarray:
     """Amdahl's law: speedup on n workers with serial fraction f."""
     return 1.0 / (f + (1.0 - f) / n)
@@ -453,9 +452,8 @@ def amdahl(n: np.ndarray, f: float) -> np.ndarray:
 def analyze_scaling(df: pd.DataFrame, figs: Path, tables: Path) -> tuple[str, list[Path]]:
     """Table and figure of the worker-scaling experiment (E3), with an Amdahl fit.
 
-    K islands keep K elites, so K islands evaluate fewer children per generation than one island (D-022). Speedup is
-    therefore reported twice: raw wall time, and work-normalized (wall time per evaluation). The Amdahl fit uses the
-    work-normalized speedup.
+    K islands keep K elites, so they evaluate fewer children per generation than one island (D-022). Speedup is
+    reported both from raw wall time and per evaluation; the Amdahl fit uses the per-evaluation one.
     """
     parts, paths = [], []
     for problem in dict.fromkeys(df["problem"]):
@@ -525,7 +523,6 @@ def analyze_scaling(df: pd.DataFrame, figs: Path, tables: Path) -> tuple[str, li
     return "\n".join(parts), paths
 
 
-# --- driver ------------------------------------------------------------------------------------------------------
 SECTION_TITLES = {
     "main": "Main comparison (accuracy and speed)",
     "gin_sweep": "E2: G_in sweep (communication granularity)",
@@ -534,7 +531,6 @@ SECTION_TITLES = {
 
 
 def main(argv: list[str] | None = None) -> None:
-    """Entry point."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--results", nargs="+", required=True, help="results folders (each with runs.csv and config.yaml)")
     ap.add_argument("--out", default="results", help="where figures/, tables/ and summary.md go (default: results)")

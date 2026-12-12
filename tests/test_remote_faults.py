@@ -1,4 +1,4 @@
-"""Phase 3 tests: RemoteExecutor fault handling with a mocked HTTP transport (no real processes)."""
+"""RemoteExecutor fault handling with a mocked HTTP transport (no real processes)."""
 
 from __future__ import annotations
 

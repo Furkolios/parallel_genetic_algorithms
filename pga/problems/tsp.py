@@ -66,7 +66,6 @@ class TSPProblem:
         self.optimum = float(optimum if optimum is not None else KNOWN_OPTIMA[instance])
         self._next = (np.arange(self.n) + 1) % self.n  # position of the successor of each position
 
-    # --- genotype operations -------------------------------------------------------------------------------------
     def random_individual(self, rng: np.random.Generator) -> Individual:
         return rng.permutation(self.n).astype(np.int64)
 
@@ -98,7 +97,6 @@ class TSPProblem:
             out[i : j + 1] = out[i : j + 1][::-1]
         return out
 
-    # --- wire format ---------------------------------------------------------------------------------------------
     def to_json(self, ind: Individual) -> list:
         return [int(x) for x in ind]
 
@@ -111,7 +109,6 @@ class TSPProblem:
     def is_valid(self, ind: Individual) -> bool:
         return len(ind) == self.n and np.array_equal(np.sort(ind), np.arange(self.n))
 
-    # --- metrics -------------------------------------------------------------------------------------------------
     def reference(self) -> dict[str, Any]:
         return {"optimum_length": self.optimum}
 

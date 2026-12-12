@@ -41,7 +41,6 @@ class LinRegProblem:
         self.y = self.X @ self.w_true + rng.normal(0.0, noise, size=n)
         self.genome_length = d + 1
 
-    # --- genotype operations -------------------------------------------------------------------------------------
     def random_individual(self, rng: np.random.Generator) -> Individual:
         return rng.uniform(-self.bound, self.bound, size=self.genome_length)
 
@@ -63,7 +62,6 @@ class LinRegProblem:
         noise = rng.normal(0.0, self.sigma_m, size=self.genome_length)
         return np.clip(ind + mask * noise, -self.bound, self.bound)
 
-    # --- wire format ---------------------------------------------------------------------------------------------
     def to_json(self, ind: Individual) -> list:
         return [float(x) for x in ind]
 
@@ -73,7 +71,6 @@ class LinRegProblem:
     def key(self, ind: Individual) -> bytes:
         return ind.tobytes()
 
-    # --- metrics -------------------------------------------------------------------------------------------------
     @cached_property
     def w_ols(self) -> np.ndarray:
         return np.linalg.lstsq(self.X, self.y, rcond=None)[0]

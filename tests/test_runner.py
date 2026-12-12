@@ -1,4 +1,4 @@
-"""Phase 4 tests: config loading and the resumable runner (local methods only)."""
+"""Config loading and the resumable runner (local methods only)."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import pytest
 from experiments.run_experiment import COLUMNS, main
 from pga.config import load_config
 
-CONFIGS = sorted(Path("experiments/configs").glob("*.yaml"))
+CONFIGS = sorted((Path(__file__).parent.parent / "experiments" / "configs").glob("*.yaml"))
 
 
 @pytest.mark.parametrize("path", CONFIGS, ids=[p.stem for p in CONFIGS])
@@ -50,7 +50,7 @@ problems:
     )
     out = tmp_path / "out"
     main(["--config", str(cfg), "--output", str(out)])
-    rows = list(csv.DictReader((out / "runs.csv").open(encoding="utf-8")))
+    rows = list(csv.DictReader((out / "runs.csv").read_text(encoding="utf-8").splitlines()))
     assert len(rows) == 6
     assert list(rows[0].keys()) == COLUMNS
     assert all(r["time_to_target_s"] != "" for r in rows)  # 500 % gap is reached at once
@@ -58,4 +58,4 @@ problems:
     assert len(hist["history"]) == 3 and len(hist["best_per_generation"]) == 6
     assert (out / "config.yaml").exists()
     main(["--config", str(cfg), "--output", str(out)])  # resume: nothing new
-    assert len(list(csv.DictReader((out / "runs.csv").open(encoding="utf-8")))) == 6
+    assert len(list(csv.DictReader((out / "runs.csv").read_text(encoding="utf-8").splitlines()))) == 6

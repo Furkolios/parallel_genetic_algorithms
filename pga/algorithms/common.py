@@ -14,7 +14,7 @@ from pga.problems.base import Problem
 
 @dataclass
 class AlgoConfig:
-    """Parameters of one algorithm run on one problem (design.md §6).
+    """Parameters of one algorithm run on one problem (design.md section 6).
 
     ``N`` is the EFS lane size; the standard GA uses 2N and the island model K islands of 2N/K.
     """
@@ -37,7 +37,7 @@ class AlgoConfig:
 
 @dataclass
 class RunResult:
-    """Everything one run produces (design.md §4.3)."""
+    """Everything one run produces (design.md section 4.3)."""
 
     algorithm: str
     executor: str
@@ -72,7 +72,7 @@ class RunRecorder:
         return time.perf_counter() - self.t0
 
     def record_epoch(self, epoch: int, G_in: int, results: list[EvolveResult]) -> None:
-        """Book-keep one epoch: evaluations, compute, critical-path overhead, per-generation best, history."""
+        """Add the results of one epoch. Overhead is taken from the slowest task (the critical path)."""
         self.evaluations += sum(r.evaluations for r in results)
         self.compute_s += sum(r.compute_seconds for r in results)
         slowest = max(results, key=lambda r: r.rtt_seconds)

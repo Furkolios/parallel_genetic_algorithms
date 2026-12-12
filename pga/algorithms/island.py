@@ -14,7 +14,7 @@ from pga.seeding import init_rng, task_seed
 def ring_migration(
     pops: list[list[list[float]]], fits: list[list[float]], m: int
 ) -> tuple[list[list[list[float]]], list[list[float]]]:
-    """The top-m of island k replace the worst-m of island (k+1) mod K. Uses pre-migration snapshots (synchronous)."""
+    """The best m of island k replace the worst m of island (k+1) mod K, all computed from the pre-migration state."""
     k_count = len(pops)
     if k_count < 2 or m <= 0:
         return pops, fits

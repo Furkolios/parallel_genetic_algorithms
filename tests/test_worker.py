@@ -1,4 +1,4 @@
-"""Phase 3 tests: worker endpoints through FastAPI's TestClient."""
+"""Worker endpoints through FastAPI's TestClient."""
 
 from __future__ import annotations
 

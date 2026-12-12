@@ -1,4 +1,4 @@
-"""Phase 2 tests: algorithms on the LocalExecutor."""
+"""Algorithm tests on the LocalExecutor."""
 
 from __future__ import annotations
 
