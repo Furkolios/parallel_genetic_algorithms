@@ -2,7 +2,7 @@
 
 Our checklist for the project. `[ ]` todo, `[x]` done. A phase is ticked only after its check passes.
 Phases 0-7 are the code and the experiments, phases 8-9 the report, the slides and the archive.
-Deadline: Sat 12 Dec, 23:59.
+Deadline: Sun 13 Dec, 23:59.
 
 ## Phase 0: Setup
 - [x] `requirements.txt` (fastapi, uvicorn, httpx, pydantic>=2, numpy, scikit-learn, scipy, pandas, matplotlib, pyyaml, pytest, pytest-asyncio)
@@ -68,7 +68,7 @@ Deadline: Sat 12 Dec, 23:59.
 
 ## Phase 9: Packaging
 - [x] Archive `INF443Project_22401994_22401985_22401981_23401069_23401092.zip` with the report PDF, the slides, the code and the final results
-- [ ] Submit before 12 Dec, 23:59
+- [x] Submit before 13 Dec, 23:59
 
 ## Not done (optional ideas)
 - Heterogeneous island model (fast and slow islands with migration)

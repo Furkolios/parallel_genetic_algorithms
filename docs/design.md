@@ -1,7 +1,7 @@
 # Design: Distributed "Evolving Fast and Slow" Genetic Algorithm
 
 INF443 Distributed Systems and Applications, 2026–2027, Project 2: Parallel Genetic Algorithms
-Submission: Sat 12 Dec 2026, 23:59 (report + presentation + code, one archive) · Presentation: 15 Dec, 09:00–12:00
+Submission: Sun 13 Dec 2026, 23:59 (report + presentation + code, one archive) · Presentation: 15 Dec, 09:00–12:00
 Team: Ahmet Cemil Yalçındağ (22401994), Ahmet Faruk Yetkin (22401985), Furkan Arda Karaman (22401981),
 Onur Kılıçaslan (23401069), Onur Deniz Özdemir (23401092)
 
