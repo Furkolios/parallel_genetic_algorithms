@@ -27,7 +27,7 @@ Python 3.10+ (developed with 3.12 on Windows 11).
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-pytest -q                      # 53 tests, 20-40 s (some start real worker processes on ports 8711-8722)
+pytest -q                      # 54 tests, 20-40 s (some start real worker processes on ports 8711-8722)
 ```
 
 On Linux or macOS, activate with `source .venv/bin/activate`; everything else is the same.
@@ -86,6 +86,7 @@ are already in `runs.csv`. Add `--fresh` to start over.
 | E2 G_in sweep (EFS remote, TSP + featsel, G_in ∈ {1, 5, 10, 25}) | `python -m experiments.run_experiment --config experiments/configs/e2_gin_sweep.yaml --spawn-workers 2` | 3 min |
 | E3 worker scaling (island model on featsel, K = W ∈ {1, 2, 4, 8}) | `python -m experiments.run_experiment --config experiments/configs/e3_scaling.yaml --spawn-workers 8` | 2 min |
 | E4 fault-tolerance demo (kill a worker mid-run) | `python -m experiments.fault_demo` | 35 s |
+| E5 two-machine LAN verification (EFS local vs remote, 3 problems × 3 seeds) | `python -m experiments.run_experiment --config experiments/configs/lan.yaml --workers http://<ip1>:8001 http://<ip2>:8001` | ~2 min |
 | Analysis (tables, figures, `results/summary.md`) | `python -m experiments.analyze --results results/e1_main results/e2_gin_sweep results/e3_scaling --out results` | < 1 min |
 
 To analyze only the smoke run: `python -m experiments.analyze --results results/smoke --out results/smoke/analysis`.
@@ -102,6 +103,7 @@ pga/
   schemas.py              pydantic contract of POST /evolve (shared by worker and coordinator)
   config.py               YAML experiment config -> runs
   seeding.py              SeedSequence([run_seed, epoch, lane]) seed derivation
+  perf.py                 Windows EcoQoS opt-out for consistent worker timings
   problems/               base.py (protocol), registry.py (cached build_problem), tsp.py, linreg.py, featsel.py
   ga/                     engine.py (ga_step, evolve, memoization), operators.py (tournament, elitism, top-N)
   algorithms/             standard.py, efs.py (merge + top-N), island.py (ring migration), common.py (RunResult, bookkeeping)
@@ -111,7 +113,7 @@ experiments/
   run_experiment.py       CLI runner (--spawn-workers, --workers, resumable)
   analyze.py              runs.csv -> results/tables/*.md, results/figures/*.png, results/summary.md
   fault_demo.py           E4
-  configs/                smoke.yaml, e1_main.yaml, e2_gin_sweep.yaml, e3_scaling.yaml (+ tiny smoke_gin / smoke_scaling)
+  configs/                smoke.yaml, e1_main.yaml, e2_gin_sweep.yaml, e3_scaling.yaml, lan.yaml (+ tiny smoke_gin / smoke_scaling)
 scripts/                  start_workers.ps1, stop_workers.ps1, start_workers.sh
 data/tsp/                 berlin52.tsp, berlin52.opt.tour (TSPLIB; optimal tour length 7542)
 tests/                    problems, engine, algorithms, worker endpoints, fault handling, local == remote, runner

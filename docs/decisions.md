@@ -32,7 +32,7 @@ Accepted. Selection = tournament, k = 3. Crossover probability 0.9. 1 elite (as 
 Accepted. μ_slow = 0.1 and μ_fast = 0.9 for all problems (the paper's real-dataset values). μ means:
 featsel: per-gene bit-flip probability (as in the paper); linreg: per-gene probability of a Gaussian perturbation (σ = 0.5);
 TSP: per-child probability of applying one inversion. A per-gene flip rate of 0.9 is close to taking the complement of the bitstring. We keep it to replicate
-the paper, and the optional μ sweep (E5) gives context.
+the paper, and the optional μ sweep gives context.
 
 ### D-007: Fair comparison = equal evaluation budget
 Accepted. Standard GA population = 2N, the same number of generations G = E·G_in as EFS. Island model total population = 2N (K islands of 2N/K).
@@ -85,8 +85,7 @@ Accepted. Team of 5 (the maximum allowed):
 Archive name: `INF443Project_22401994_22401985_22401981_23401069_23401092.zip`. The report cover and the title slide list all five members.
 
 ### D-016: Multi-machine run
-Deferred. The two-laptop LAN run is a stretch goal, done only if time permits. The code must support it anyway (`--workers` with remote URLs,
-`--host 0.0.0.0`), so it needs no code changes.
+Accepted (completed as E5). Initially deferred as a stretch goal, the two-laptop Wi-Fi LAN verification (`experiments/configs/lan.yaml`) was completed using the existing `--workers` and `--host 0.0.0.0` support with no code changes.
 
 ### D-017: `memoize` flag in `GAParams`, and a shared `run_evolve` handler module
 Accepted (implementation). Context: D-011 allows per-call memoization but design.md §4.5 does not say how a worker learns to turn it on.
@@ -135,7 +134,7 @@ Addendum (measured): the estimate came from a period when the laptop ran featsel
 E1's summed run time was 23.1 min (TSP 5.5, linreg 3.9, featsel 13.6), E2 2.6 min and E3 2.2 min (plus a few seconds per experiment
 to spawn and warm up workers). E1 was therefore well under the 60-minute budget. We did not resize and rerun it: R = 15 is already above
 the design's 10, and the Mann–Whitney results that separate the methods are already clear (p < 0.001), so more seeds would not change
-the conclusions. A rerun with more seeds is a one-line change to `seeds:` in e1_main.yaml (see the open issues).
+the conclusions. A rerun with more seeds is a one-line change to `seeds:` in e1_main.yaml.
 
 ### D-022: Evaluation-budget differences and how they are reported (from the pre-campaign review)
 Accepted. Context: D-007 asks for an equal evaluation budget, but with 1 elite per population the counts differ slightly. A standard GA
@@ -164,5 +163,5 @@ Consequence: absolute times differ between sessions, so compare methods within o
 
 ## Open questions
 - [x] Team members and student numbers: D-015
-- [x] Real multi-machine run: D-016 (only if time permits)
+- [x] Real multi-machine run: D-016 (completed as E5)
 - [x] Final sizes (E, R) after timing the smoke run: D-021

@@ -181,7 +181,7 @@ class Executor(Protocol):
 Pydantic schemas (`pga/schemas.py`, shared by worker and coordinator; this is the contract):
 ```python
 class ProblemSpec(BaseModel):  name: Literal["tsp", "linreg", "featsel"]; params: dict = {}
-class GAParams(BaseModel):     tournament_k: int = Field(3, ge=2); crossover_rate: float = Field(0.9, ge=0, le=1); elitism: int = Field(1, ge=0)
+class GAParams(BaseModel):     tournament_k: int = Field(3, ge=2); crossover_rate: float = Field(0.9, ge=0, le=1); elitism: int = Field(1, ge=0); memoize: bool = False
 class EvolveRequest(BaseModel):
     problem: ProblemSpec; ga: GAParams
     population: list[list[float]] = Field(min_length=2)   # ints are sent as numbers too
@@ -253,7 +253,8 @@ Experiments:
    Shows the overhead–accuracy trade-off, and G_in = 1 covers the literal "every sub-generation" reading.
 3. E3, worker scaling (bonus depth): island model on featsel with K = W ∈ {1, 2, 4, 8}, measuring wall time and speedup against Amdahl.
 4. E4, fault-tolerance demo: kill one worker during an EFS run, then show reassignment in the log and an unchanged final result.
-5. (optional, not done) E5, μ sweep for the standard GA on featsel (like the paper's Figure), to justify μ_slow and μ_fast.
+5. E5, two-machine Wi-Fi LAN verification (`experiments/configs/lan.yaml`): EFS local vs. remote across two laptops on all 3 problems (3 seeds).
+6. (optional, not done) μ sweep for the standard GA on featsel (like the paper's Figure), to justify μ_slow and μ_fast.
 
 Statistics: mean ± std over seeds. Mann–Whitney U test (two-sided, α = 0.05) of EFS against each baseline on final best
 fitness, per problem.
@@ -281,16 +282,17 @@ parallel_genetic_algorithms/
 ├── docs/  design.md  tasks.md  decisions.md
 ├── data/tsp/  berlin52.tsp  berlin52.opt.tour
 ├── pga/
-│   ├── schemas.py  config.py  seeding.py
+│   ├── schemas.py  config.py  seeding.py  perf.py
 │   ├── problems/  base.py  registry.py  tsp.py  linreg.py  featsel.py
 │   ├── ga/        engine.py  operators.py
-│   ├── algorithms/ standard.py  efs.py  island.py
+│   ├── algorithms/ standard.py  efs.py  island.py  common.py
 │   ├── executors/ base.py  local.py  remote.py
-│   └── worker/    app.py
+│   └── worker/    app.py  handler.py  spawn.py
 ├── experiments/
 │   ├── run_experiment.py     # python -m experiments.run_experiment --config ... [--spawn-workers 4]
 │   ├── analyze.py            # runs.csv → tables, figures, summary.md
-│   └── configs/  smoke.yaml  e1_main.yaml  e2_gin_sweep.yaml  e3_scaling.yaml
+│   ├── fault_demo.py         # E4 fault-tolerance demo
+│   └── configs/  smoke.yaml  e1_main.yaml  e2_gin_sweep.yaml  e3_scaling.yaml  lan.yaml
 ├── scripts/  start_workers.ps1  stop_workers.ps1  start_workers.sh
 ├── tests/
 └── results/                  # generated

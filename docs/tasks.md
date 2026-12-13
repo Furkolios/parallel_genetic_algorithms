@@ -48,7 +48,7 @@ Deadline: Sat 12 Dec, 23:59.
 
 ## Phase 6: Full runs
 - [x] Time the smoke run, size E and R so that E1 takes about an hour at most (D-021)
-- [x] E1 (main), E2 (G_in sweep), E3 (scaling), E4 (fault demo, log in `results/e4_fault_demo.log`)
+- [x] E1 (main), E2 (G_in sweep), E3 (scaling), E4 (fault demo, log in `results/e4_fault_demo.log`), E5 (two-machine Wi-Fi LAN verification, `experiments/configs/lan.yaml`)
 - [x] `analyze.py` on all results
 - Check: `results/summary.md` has the accuracy and speed tables for the 3 problems and all methods, plus the island bonus.
 - Notes (6 Dec): E1 270 runs, 23.1 min in the final sitting (featsel rerun after unstable timings, D-023); E2 40 runs, 2.6 min;
@@ -59,7 +59,7 @@ Deadline: Sat 12 Dec, 23:59.
 - [x] Docstrings on the public functions
 - [x] Update this file and decisions.md
 - Check: a fresh clone following the README reproduces the smoke run.
-- Notes (6 Dec): fresh clone + venv -> 53/53 tests pass, and the smoke run gives the same best fitness for all 36 runs.
+- Notes (6 Dec): fresh clone + venv -> 54/54 tests pass, and the smoke run gives the same best fitness for all 36 runs.
 
 ## Phase 8: Report and presentation
 - [x] Report: introduction, background (GA, EFS, island model), system design, problems, setup, results, island bonus,
@@ -74,5 +74,5 @@ Deadline: Sat 12 Dec, 23:59.
 - Heterogeneous island model (fast and slow islands with migration)
 - EFS with more than 2 lanes, to use more workers
 - Master-slave `/evaluate` variant
-- Real run on several machines on the LAN (the code supports it, see the README)
+- Scaling the island model across 4+ physical machines on the LAN (2-machine EFS Wi-Fi verification is done in E5)
 - Mutation-rate sweep like the paper's figure
